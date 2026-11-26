@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kasse – KI-Dienstleistungen (Demo)</title>
+  <meta name="description" content="Demo-Kasse: Gastbestellung ohne echte Zahlung.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="img/favicon.ico" sizes="any">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+
+  <!-- ===== KOPF (auf allen Seiten gleich) ===== -->
+  <div class="demo-leiste" role="note">
+    <strong>Demo-Page: keine echten Bestellungen</strong>
+    <span class="demo-rechts">Demo-Entwurf, rechtlich prüfen lassen</span>
+  </div>
+
+  <a class="sprunglink" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="kopf">
+    <div class="wrap kopf-innen">
+      <a class="logo" href="index.html" aria-label="KI-Dienstleistungen, zur Startseite">
+        <img class="logo-zeichen" src="img/logo.svg" alt="" width="40" height="40">
+        <span class="logo-text"><span class="akzent">KI</span>-Dienstleistungen</span>
+      </a>
+
+      <nav class="hauptnav" id="hauptnav" aria-label="Hauptnavigation">
+        <ul>
+          <li><a href="shop.html">Shop</a></li>
+          <li><a href="produkte/schulung-tagessatz.html">Schulung</a></li>
+          <li><a href="shop.html#ki-rechner">KI-Rechner</a></li>
+          <li><a href="shop.html#merchandise">Merchandise</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+          <li><a href="kontakt.html">Kontakt</a></li>
+        </ul>
+      </nav>
+
+      <a class="korb-link" href="warenkorb.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>
+        <span class="korb-text">Warenkorb</span>
+        <span class="korb-zahl"><span data-korb-zahl>0</span><span class="sr-only"> Artikel</span></span>
+      </a>
+
+      <button class="nav-knopf" type="button" aria-expanded="false" aria-controls="hauptnav">
+        <span class="nav-knopf-text">Menü</span>
+        <span class="nav-knopf-balken" aria-hidden="true"></span>
+      </button>
+    </div>
+  </header>
+  <!-- ===== /KOPF ===== -->
+
+  <main id="inhalt">
+
+    <section class="seitenkopf">
+      <div class="wrap">
+        <h1>Kasse</h1>
+        <p class="lead">Als Gast bestellen: Angaben eintragen, Versand und Zahlung wählen, prüfen und bestellen.</p>
+        <nav class="fortschritt" aria-label="Bestellschritte"><ol><li class="erledigt">Warenkorb<span class="sr-only"> (erledigt)</span></li><li aria-current="step">Kasse</li><li>Bestätigung</li></ol></nav>
+      </div>
+    </section>
+    <div class="abschnitt sek-weiss">
+      <div class="wrap">
+        <div id="kasse-app" class="kasse-breit">
+          <noscript><p class="hinweis-box">Die Kasse braucht JavaScript. Bitte aktivieren Sie JavaScript.</p></noscript>
+          <p class="hinweis-box">Sie bestellen als Gast. Ein Kundenkonto ist in Vorbereitung und noch nicht verfügbar.</p>
+
+          <div id="fehlerliste" class="fehlerliste" tabindex="-1" hidden style="margin-top:1.5rem">
+            <h2>Bitte prüfen Sie Ihre Angaben</h2>
+            <ul></ul>
+          </div>
+
+          <form id="kasse-form" class="formular" novalidate style="margin-top:1.5rem">
+            <p class="demo-form-hinweis">Demo: Bitte keine echten Daten eingeben.</p>
+            <p>Alle Felder sind Pflichtfelder, außer sie sind als freiwillig markiert.</p>
+
+            <fieldset>
+              <legend>1. Ihre Angaben</legend>
+              <div class="zwei-spalten">
+                <div class="feld">
+              <label for="vorname">Vorname</label>
+              <input id="vorname" name="vorname" type="text" autocomplete="given-name" aria-describedby="vorname-fehler">
+              <p class="feld-fehler" id="vorname-fehler"></p>
+            </div>
+                <div class="feld">
+              <label for="nachname">Nachname</label>
+              <input id="nachname" name="nachname" type="text" autocomplete="family-name" aria-describedby="nachname-fehler">
+              <p class="feld-fehler" id="nachname-fehler"></p>
+            </div>
+              </div>
+              <div class="feld">
+              <label for="email">E-Mail-Adresse</label>
+              <input id="email" name="email" type="email" autocomplete="email" aria-describedby="email-fehler email-hilfe">
+              <p class="feld-hilfe" id="email-hilfe">Nur für die Bestellbestätigung.</p><p class="feld-fehler" id="email-fehler"></p>
+            </div>
+              <div class="feld">
+              <label for="strasse">Straße und Hausnummer</label>
+              <input id="strasse" name="strasse" type="text" autocomplete="street-address" aria-describedby="strasse-fehler">
+              <p class="feld-fehler" id="strasse-fehler"></p>
+            </div>
+              <div class="zwei-spalten">
+                <div class="feld">
+                  <label for="land">Lieferland</label>
+                  <select id="land" name="land" autocomplete="off" aria-describedby="land-fehler land-hilfe"><option value="">Bitte wählen</option><option value="DE">Deutschland</option><option value="EU-Belgien">Belgien</option><option value="EU-Bulgarien">Bulgarien</option><option value="EU-Dänemark">Dänemark</option><option value="EU-Estland">Estland</option><option value="EU-Finnland">Finnland</option><option value="EU-Frankreich">Frankreich</option><option value="EU-Griechenland">Griechenland</option><option value="EU-Irland">Irland</option><option value="EU-Italien">Italien</option><option value="EU-Kroatien">Kroatien</option><option value="EU-Lettland">Lettland</option><option value="EU-Litauen">Litauen</option><option value="EU-Luxemburg">Luxemburg</option><option value="EU-Malta">Malta</option><option value="EU-Niederlande">Niederlande</option><option value="EU-Österreich">Österreich</option><option value="EU-Polen">Polen</option><option value="EU-Portugal">Portugal</option><option value="EU-Rumänien">Rumänien</option><option value="EU-Schweden">Schweden</option><option value="EU-Slowakei">Slowakei</option><option value="EU-Slowenien">Slowenien</option><option value="EU-Spanien">Spanien</option><option value="EU-Tschechien">Tschechien</option><option value="EU-Ungarn">Ungarn</option><option value="EU-Zypern">Zypern</option></select>
+                  <p class="feld-hilfe" id="land-hilfe">Wir liefern nach Deutschland und in die EU.</p>
+                  <p class="feld-fehler" id="land-fehler"></p>
+                </div>
+                <div class="feld">
+              <label for="plz">Postleitzahl</label>
+              <input id="plz" name="plz" type="text" autocomplete="postal-code" aria-describedby="plz-fehler">
+              <p class="feld-fehler" id="plz-fehler"></p>
+            </div>
+              </div>
+              <div class="feld">
+              <label for="ort">Ort</label>
+              <input id="ort" name="ort" type="text" autocomplete="address-level2" aria-describedby="ort-fehler">
+              <p class="feld-fehler" id="ort-fehler"></p>
+            </div>
+            </fieldset>
+
+            <fieldset id="versand-gruppe" class="wahl-gruppe" aria-describedby="versand-gruppe-fehler">
+              <legend>2. Versandart</legend>
+              <div class="wahl-liste">
+                <label class="wahl"><input type="radio" name="versand" value="standard" id="versand-standard"><span class="wahl-text"><strong>Standard</strong><small data-versand-info="standard"></small></span></label>
+                <label class="wahl"><input type="radio" name="versand" value="express" id="versand-express"><span class="wahl-text"><strong>Express</strong><small data-versand-info="express"></small></span></label>
+              </div>
+              <p id="versand-rechner" class="hinweis-box" hidden></p>
+              <p class="feld-fehler" id="versand-gruppe-fehler"></p>
+              <p><a href="faq.html#versand">Mehr zu Versand und Lieferzeit</a></p>
+            </fieldset>
+            <p id="kein-versand" class="hinweis-box" hidden>Versand: entfällt. Für Schulungen wird nichts versendet.</p>
+
+            <fieldset id="zahlung-gruppe" class="wahl-gruppe" aria-describedby="zahlung-gruppe-fehler">
+              <legend>3. Zahlungsart</legend>
+              <p>Keine Zusatzkosten. Demo: Es findet keine Zahlung statt, die Zahlungsarten haben keine Funktion.</p>
+              <div class="wahl-liste">
+                <label class="wahl"><input type="radio" name="zahlung" value="paypal" id="zahlung-paypal"><span class="wahl-text"><strong>PayPal</strong><small>Sie werden nach der Bestellung zu PayPal weitergeleitet.</small></span></label>
+                <label class="wahl"><input type="radio" name="zahlung" value="klarna" id="zahlung-klarna"><span class="wahl-text"><strong>Klarna</strong><small>Rechnung oder Ratenkauf über Klarna.</small></span></label>
+                <label class="wahl"><input type="radio" name="zahlung" value="amazonpay" id="zahlung-amazonpay"><span class="wahl-text"><strong>Amazon Pay</strong><small>Bezahlen mit Ihrem Amazon-Konto.</small></span></label>
+                <label class="wahl"><input type="radio" name="zahlung" value="vorkasse" id="zahlung-vorkasse"><span class="wahl-text"><strong>Vorkasse (Überweisung)</strong><small>Versand nach Zahlungseingang.</small></span></label>
+              </div>
+              <p class="feld-fehler" id="zahlung-gruppe-fehler"></p>
+              <p><a href="faq.html#zahlung">Mehr zur Zahlung</a></p>
+            </fieldset>
+
+            <fieldset>
+              <legend>4. Prüfen und bestellen</legend>
+              <div id="kasse-summe" class="summen" aria-labelledby="summe-titel"></div>
+              <div class="check">
+                <input type="checkbox" id="agb" name="agb" aria-describedby="agb-fehler">
+                <label for="agb">Ich habe die <a href="agb.html">AGB</a> gelesen und bin einverstanden. Die <a href="widerruf.html">Widerrufsbelehrung</a> habe ich zur Kenntnis genommen.</label>
+              </div>
+              <p class="feld-fehler" id="agb-fehler"></p>
+              <div class="check" id="schulung-start-feld" hidden>
+                <input type="checkbox" id="schulung-start" name="schulung-start">
+                <label for="schulung-start">Freiwillig: Die Schulung darf schon vor Ende der Widerrufsfrist stattfinden. Mir ist bekannt: Ist die Schulung vollständig erbracht, endet mein Widerrufsrecht.</label>
+              </div>
+              <p>Wie wir Ihre Daten verwenden, steht in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
+              <button class="btn btn-dunkel" type="submit">Zahlungspflichtig bestellen</button>
+              <p class="feld-hilfe">Demo: Es entsteht kein Vertrag, es wird nichts bezahlt und nichts gesendet.</p>
+            </fieldset>
+          </form>
+
+          <p style="margin-top:1.5rem"><a class="zurueck" href="warenkorb.html"><span aria-hidden="true">←</span> Zurück zum Warenkorb</a></p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== FUSS (auf allen Seiten gleich) ===== -->
+  <footer class="fuss">
+    <div class="wrap fuss-innen">
+      <div>
+        <a class="logo" href="index.html" aria-label="KI-Dienstleistungen, zur Startseite">
+          <img class="logo-zeichen" src="img/logo.svg" alt="" width="40" height="40">
+          <span class="logo-text"><span class="akzent">KI</span>-Dienstleistungen</span>
+        </a>
+        <p class="fuss-leitsatz">Sie haben die Aufgabe, wir bringen die KI.</p>
+      </div>
+
+      <nav aria-label="Rechtliches und Hilfe">
+        <ul class="fuss-links">
+          <li><a href="impressum.html">Impressum</a></li>
+          <li><a href="datenschutz.html">Datenschutz</a></li>
+          <li><a href="agb.html">AGB</a></li>
+          <li><a href="widerruf.html">Widerruf</a></li>
+          <li><a href="faq.html#versand">Versand und Zahlung</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+          <li><a href="kontakt.html">Kontakt</a></li>
+        </ul>
+      </nav>
+
+      <div>
+        <p class="fuss-titel">Zahlungsarten (Demo, ohne Funktion)</p>
+        <ul class="zahlarten" aria-label="Zahlungsarten (Demo, ohne Funktion)"><li>PayPal</li><li>Klarna</li><li>Amazon Pay</li><li>Vorkasse</li></ul>
+      </div>
+
+      <p class="fuss-hinweis">
+        Demo-Entwurf, rechtlich prüfen lassen. Alle Preise inkl.&nbsp;MwSt. zzgl. Versand.<br>
+        Anbieter: [NAME], [ADRESSE], [TELEFON], [E-MAIL]
+      </p>
+    </div>
+  </footer>
+
+  <!-- Meldungen: #meldung wird vorgelesen, #toast ist sichtbar -->
+  <p id="meldung" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  <div class="toast" id="toast" hidden>
+    <p class="toast-text"></p>
+    <a class="toast-link" href="#" hidden></a>
+    <button class="toast-zu" type="button" aria-label="Meldung schließen">×</button>
+  </div>
+  <!-- ===== /FUSS ===== -->
+
+</body>
+</html>

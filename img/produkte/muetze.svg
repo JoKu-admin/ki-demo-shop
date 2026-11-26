@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+<title>Strickmütze mit mittelgroßem Logo (Illustration)</title>
+<circle cx="200" cy="84" r="34" fill="#828E82"/>
+<path d="M78 276 Q78 112 200 106 Q322 112 322 276 Z" fill="#3A606E"/>
+<g stroke="#607B7D" stroke-width="4" stroke-linecap="round" opacity=".7">
+  <path d="M120 150 Q115 210 116 262M160 122 Q155 200 156 262M200 108 V262M240 122 Q245 200 244 262M280 150 Q285 210 284 262"/>
+</g>
+<rect x="66" y="250" width="268" height="78" rx="18" fill="#160C28"/>
+<g stroke="#3A606E" stroke-width="4" stroke-linecap="round">
+  <path d="M92 262V316M112 262V316M132 262V316M268 262V316M288 262V316M308 262V316"/>
+</g>
+<g transform="translate(166 254) scale(.7)">
+  <g fill="none" stroke-linecap="round" stroke-width="9">
+    <path d="M18 70 C 40 70, 55 58, 82 30" stroke="#B7FF4F"/>
+    <path d="M18 52 C 34 52, 46 45, 62 30" stroke="#607B7D"/>
+    <path d="M18 34 C 26 34, 33 31, 40 26" stroke="#828E82"/>
+  </g>
+  <path d="M70 26 L86 26 L86 42" fill="none" stroke="#B7FF4F" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

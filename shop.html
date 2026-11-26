@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop – KI-Dienstleistungen (Demo)</title>
+  <meta name="description" content="Demo-Shop: KI-Schulung, KI-Rechner für lokale KI und Merchandise mit Logo.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="img/favicon.ico" sizes="any">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+
+  <!-- ===== KOPF (auf allen Seiten gleich) ===== -->
+  <div class="demo-leiste" role="note">
+    <strong>Demo-Page: keine echten Bestellungen</strong>
+    <span class="demo-rechts">Demo-Entwurf, rechtlich prüfen lassen</span>
+  </div>
+
+  <a class="sprunglink" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="kopf">
+    <div class="wrap kopf-innen">
+      <a class="logo" href="index.html" aria-label="KI-Dienstleistungen, zur Startseite">
+        <img class="logo-zeichen" src="img/logo.svg" alt="" width="40" height="40">
+        <span class="logo-text"><span class="akzent">KI</span>-Dienstleistungen</span>
+      </a>
+
+      <nav class="hauptnav" id="hauptnav" aria-label="Hauptnavigation">
+        <ul>
+          <li><a href="shop.html">Shop</a></li>
+          <li><a href="produkte/schulung-tagessatz.html">Schulung</a></li>
+          <li><a href="shop.html#ki-rechner">KI-Rechner</a></li>
+          <li><a href="shop.html#merchandise">Merchandise</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+          <li><a href="kontakt.html">Kontakt</a></li>
+        </ul>
+      </nav>
+
+      <a class="korb-link" href="warenkorb.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>
+        <span class="korb-text">Warenkorb</span>
+        <span class="korb-zahl"><span data-korb-zahl>0</span><span class="sr-only"> Artikel</span></span>
+      </a>
+
+      <button class="nav-knopf" type="button" aria-expanded="false" aria-controls="hauptnav">
+        <span class="nav-knopf-text">Menü</span>
+        <span class="nav-knopf-balken" aria-hidden="true"></span>
+      </button>
+    </div>
+  </header>
+  <!-- ===== /KOPF ===== -->
+
+  <main id="inhalt">
+
+    <section class="seitenkopf">
+      <div class="wrap">
+        <nav class="brotkrumen" aria-label="Seitenpfad"><ol><li><a href="index.html">Startseite</a></li><li aria-current="page">Shop</li></ol></nav>
+        <h1>Shop</h1>
+        <p class="lead">Schulung, KI-Rechner und Merchandise. Alle Preise inkl. MwSt.</p>
+        <nav class="kategorie-nav" aria-label="Bereiche im Shop"><ul><li><a href="#schulung">Schulung</a></li><li><a href="#ki-rechner">KI-Rechner</a></li><li><a href="#merchandise">Merchandise</a></li></ul></nav>
+      </div>
+    </section>
+    <div class="abschnitt sek-weiss">
+      <div class="wrap">
+        <p class="hinweis-box">Demo: Alle Produkte sind Beispiele. Bestellungen sind nicht echt, es wird nichts bezahlt. <a href="faq.html#versand">Versandkosten und Lieferzeiten</a></p>
+        <div style="margin-top:2rem">
+        <section class="kategorie" id="schulung" aria-labelledby="schulung-titel">
+          <h2 id="schulung-titel">Schulung</h2>
+          <p>Lernen Sie, KI sicher und sinnvoll einzusetzen.</p>
+          <div class="produkt-raster">
+            <article class="produkt-karte">
+              <img src="img/produkte/schulung.svg" alt="" width="400" height="400" loading="lazy">
+              <div class="produkt-karte-text">
+                <h3><a href="produkte/schulung-tagessatz.html">KI-Schulung – Tagessatz</a></h3>
+                <p class="karte-kurz">Online oder vor Ort. Inhalte nach Absprache.</p>
+                <p class="karte-preis">999,00&nbsp;€</p>
+                <p class="preis-zusatz">pro Tag, inkl. MwSt., kein Versand</p>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section class="kategorie" id="ki-rechner" aria-labelledby="ki-rechner-titel">
+          <h2 id="ki-rechner-titel">KI-Rechner</h2>
+          <p>Rechner für lokale KI. Ihre Daten bleiben bei Ihnen.</p>
+          <div class="produkt-raster">
+            <article class="produkt-karte">
+              <img src="img/produkte/ki-rechner-einstieg.svg" alt="" width="400" height="400" loading="lazy">
+              <div class="produkt-karte-text">
+                <h3><a href="produkte/ki-rechner-einstieg.html">KI-Rechner Einstieg</a></h3>
+                <p class="karte-kurz">16 GB VRAM · 64 GB RAM · Prozessor Klasse 7</p>
+                <p class="karte-preis">2.490,00&nbsp;€</p>
+                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
+              </div>
+            </article>
+            <article class="produkt-karte">
+              <img src="img/produkte/ki-rechner-plus.svg" alt="" width="400" height="400" loading="lazy">
+              <div class="produkt-karte-text">
+                <h3><a href="produkte/ki-rechner-plus.html">KI-Rechner Plus</a></h3>
+                <p class="karte-kurz">24 GB VRAM · 128 GB RAM · Prozessor Klasse 7</p>
+                <p class="karte-preis">3.790,00&nbsp;€</p>
+                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
+              </div>
+            </article>
+            <article class="produkt-karte">
+              <img src="img/produkte/ki-rechner-pro.svg" alt="" width="400" height="400" loading="lazy">
+              <div class="produkt-karte-text">
+                <h3><a href="produkte/ki-rechner-pro.html">KI-Rechner Pro</a></h3>
+                <p class="karte-kurz">48 GB VRAM · 128 GB RAM · Prozessor Klasse 9</p>
+                <p class="karte-preis">6.490,00&nbsp;€</p>
+                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section class="kategorie" id="merchandise" aria-labelledby="merchandise-titel">
+          <h2 id="merchandise-titel">Merchandise</h2>
+          <p>Kleidung mit unserem Logo.</p>
+          <div class="produkt-raster">
+            <article class="produkt-karte">
+              <img src="img/produkte/t-shirt.svg" alt="" width="400" height="400" loading="lazy">
+              <div class="produkt-karte-text">
+                <h3><a href="produkte/t-shirt-logo.html">T-Shirt mit Logo</a></h3>
+                <p class="karte-kurz">Logo groß · Größen S bis XL</p>
+                <p class="karte-preis">24,90&nbsp;€</p>
+                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
+              </div>
+            </article>
+            <article class="produkt-karte">
+              <img src="img/produkte/muetze.svg" alt="" width="400" height="400" loading="lazy">
+              <div class="produkt-karte-text">
+                <h3><a href="produkte/muetze-logo.html">Mütze mit Logo</a></h3>
+                <p class="karte-kurz">Logo mittel · Einheitsgröße</p>
+                <p class="karte-preis">19,90&nbsp;€</p>
+                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
+              </div>
+            </article>
+            <article class="produkt-karte">
+              <img src="img/produkte/cap.svg" alt="" width="400" height="400" loading="lazy">
+              <div class="produkt-karte-text">
+                <h3><a href="produkte/cap-logo.html">Cap mit Logo</a></h3>
+                <p class="karte-kurz">Logo klein · Einheitsgröße, verstellbar</p>
+                <p class="karte-preis">22,90&nbsp;€</p>
+                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
+              </div>
+            </article>
+            <article class="produkt-karte">
+              <img src="img/produkte/socken.svg" alt="" width="400" height="400" loading="lazy">
+              <div class="produkt-karte-text">
+                <h3><a href="produkte/socken-logo.html">Socken mit Logo</a></h3>
+                <p class="karte-kurz">Logo klein · Größen 35–38 bis 43–46</p>
+                <p class="karte-preis">12,90&nbsp;€</p>
+                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
+              </div>
+            </article>
+          </div>
+        </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== FUSS (auf allen Seiten gleich) ===== -->
+  <footer class="fuss">
+    <div class="wrap fuss-innen">
+      <div>
+        <a class="logo" href="index.html" aria-label="KI-Dienstleistungen, zur Startseite">
+          <img class="logo-zeichen" src="img/logo.svg" alt="" width="40" height="40">
+          <span class="logo-text"><span class="akzent">KI</span>-Dienstleistungen</span>
+        </a>
+        <p class="fuss-leitsatz">Sie haben die Aufgabe, wir bringen die KI.</p>
+      </div>
+
+      <nav aria-label="Rechtliches und Hilfe">
+        <ul class="fuss-links">
+          <li><a href="impressum.html">Impressum</a></li>
+          <li><a href="datenschutz.html">Datenschutz</a></li>
+          <li><a href="agb.html">AGB</a></li>
+          <li><a href="widerruf.html">Widerruf</a></li>
+          <li><a href="faq.html#versand">Versand und Zahlung</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+          <li><a href="kontakt.html">Kontakt</a></li>
+        </ul>
+      </nav>
+
+      <div>
+        <p class="fuss-titel">Zahlungsarten (Demo, ohne Funktion)</p>
+        <ul class="zahlarten" aria-label="Zahlungsarten (Demo, ohne Funktion)"><li>PayPal</li><li>Klarna</li><li>Amazon Pay</li><li>Vorkasse</li></ul>
+      </div>
+
+      <p class="fuss-hinweis">
+        Demo-Entwurf, rechtlich prüfen lassen. Alle Preise inkl.&nbsp;MwSt. zzgl. Versand.<br>
+        Anbieter: [NAME], [ADRESSE], [TELEFON], [E-MAIL]
+      </p>
+    </div>
+  </footer>
+
+  <!-- Meldungen: #meldung wird vorgelesen, #toast ist sichtbar -->
+  <p id="meldung" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  <div class="toast" id="toast" hidden>
+    <p class="toast-text"></p>
+    <a class="toast-link" href="#" hidden></a>
+    <button class="toast-zu" type="button" aria-label="Meldung schließen">×</button>
+  </div>
+  <!-- ===== /FUSS ===== -->
+
+</body>
+</html>

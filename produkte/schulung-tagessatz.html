@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KI-Schulung – Tagessatz – KI-Dienstleistungen (Demo)</title>
+  <meta name="description" content="Demo-Produkt: Praxisnahe KI-Schulung für Ihr Team. Online oder vor Ort, Inhalte nach Absprache.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../img/favicon.ico" sizes="any">
+  <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="../img/favicon-16.png" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="../js/app.js" defer></script>
+</head>
+<body>
+
+  <!-- ===== KOPF (auf allen Seiten gleich) ===== -->
+  <div class="demo-leiste" role="note">
+    <strong>Demo-Page: keine echten Bestellungen</strong>
+    <span class="demo-rechts">Demo-Entwurf, rechtlich prüfen lassen</span>
+  </div>
+
+  <a class="sprunglink" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="kopf">
+    <div class="wrap kopf-innen">
+      <a class="logo" href="../index.html" aria-label="KI-Dienstleistungen, zur Startseite">
+        <img class="logo-zeichen" src="../img/logo.svg" alt="" width="40" height="40">
+        <span class="logo-text"><span class="akzent">KI</span>-Dienstleistungen</span>
+      </a>
+
+      <nav class="hauptnav" id="hauptnav" aria-label="Hauptnavigation">
+        <ul>
+          <li><a href="../shop.html">Shop</a></li>
+          <li><a href="../produkte/schulung-tagessatz.html">Schulung</a></li>
+          <li><a href="../shop.html#ki-rechner">KI-Rechner</a></li>
+          <li><a href="../shop.html#merchandise">Merchandise</a></li>
+          <li><a href="../faq.html">FAQ</a></li>
+          <li><a href="../kontakt.html">Kontakt</a></li>
+        </ul>
+      </nav>
+
+      <a class="korb-link" href="../warenkorb.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>
+        <span class="korb-text">Warenkorb</span>
+        <span class="korb-zahl"><span data-korb-zahl>0</span><span class="sr-only"> Artikel</span></span>
+      </a>
+
+      <button class="nav-knopf" type="button" aria-expanded="false" aria-controls="hauptnav">
+        <span class="nav-knopf-text">Menü</span>
+        <span class="nav-knopf-balken" aria-hidden="true"></span>
+      </button>
+    </div>
+  </header>
+  <!-- ===== /KOPF ===== -->
+
+  <main id="inhalt">
+
+    <section class="abschnitt sek-weiss" aria-labelledby="produkt-titel">
+      <div class="wrap">
+        <nav class="brotkrumen" aria-label="Seitenpfad"><ol><li><a href="../index.html">Startseite</a></li><li><a href="../shop.html">Shop</a></li><li><a href="../shop.html#schulung">Schulung</a></li><li aria-current="page">KI-Schulung – Tagessatz</li></ol></nav>
+
+        <div class="produkt">
+          <div class="produkt-bild">
+            <img src="../img/produkte/schulung.svg" alt="Illustration: Präsentationstafel mit Diagramm und drei Teilnehmenden" width="400" height="400">
+            <p class="bild-hinweis">Abbildung beispielhaft (Illustration)</p>
+          </div>
+
+          <div class="produkt-info">
+            <p class="badge">Demo-Produkt, nicht lieferbar</p>
+            <h1 id="produkt-titel">KI-Schulung – Tagessatz</h1>
+            <p>Praxisnahe KI-Schulung für Ihr Team. Online oder vor Ort, Inhalte nach Absprache.</p>
+            <div>
+              <p class="preis-gross">999,00&nbsp;€</p>
+              <p class="preis-zusatz">pro Tag, inkl. MwSt., kein Versand</p>
+            </div>
+            <p class="lieferzeit">Termin: nach Absprache. Wir melden uns nach der Bestellung.</p>
+
+            <form class="kauf" novalidate
+                  data-id="schulung-tagessatz" data-name="KI-Schulung – Tagessatz" data-preis-cent="99900" data-art="schulung"
+                  data-bild="img/produkte/schulung.svg" data-url="produkte/schulung-tagessatz.html">
+              <fieldset class="optionen" id="variante" data-bezeichnung="ein Format" aria-describedby="variante-fehler">
+                <legend>Format wählen <span class="pflicht">(Pflichtfeld)</span></legend>
+                <div class="optionen-liste"><label class="option"><input type="radio" name="variante" value="Online"><span>Online</span></label><label class="option"><input type="radio" name="variante" value="Vor Ort"><span>Vor Ort</span></label></div>
+                <p class="feld-fehler" id="variante-fehler"></p>
+              </fieldset>
+              <div>
+                <label class="feld-label" for="menge">Anzahl Tage</label>
+                <div class="menge">
+                  <button type="button" data-schritt="-1" aria-label="Eins weniger" aria-controls="menge">−</button>
+                  <input id="menge" name="menge" type="number" inputmode="numeric" min="1" max="15" value="1" aria-describedby="menge-hilfe menge-fehler">
+                  <button type="button" data-schritt="1" aria-label="Eins mehr" aria-controls="menge">+</button>
+                </div>
+                <p class="feld-hilfe" id="menge-hilfe">1 bis 15 Tage.</p>
+                <p class="feld-fehler" id="menge-fehler" aria-live="polite"></p>
+              </div>
+              <button class="btn btn-dunkel" type="submit">In den Warenkorb</button>
+            </form>
+
+            <div>
+              <p class="feld-label">Zahlungsarten (Demo, ohne Funktion)</p>
+              <ul class="zahlarten" aria-label="Zahlungsarten (Demo, ohne Funktion)"><li>PayPal</li><li>Klarna</li><li>Amazon Pay</li><li>Vorkasse</li></ul>
+            </div>
+
+            <div class="info-liste">
+              <details class="aufklapp" open><summary>Beschreibung</summary><div class="aufklapp-inhalt"><p>Wir schulen Ihr Team zu KI im Arbeitsalltag. Die Inhalte stimmen wir vorher mit Ihnen ab, zum Beispiel:</p><ul class="liste-punkte"><li>Grundlagen generativer KI</li><li>Sicherer Umgang mit Daten</li><li>KI im Büro: Texte, Tabellen, Auswertungen</li></ul><p>Teilnehmende: bis [ANZAHL] Personen. Dauer eines Tages: [STUNDEN] Stunden.</p><p>Vor Ort in Unterfranken, Nürnberg, Stuttgart oder Frankfurt. Reisekosten: [REGELUNG FESTLEGEN – im Preis enthalten oder vorab nennen].</p></div></details>
+              <details class="aufklapp"><summary>Versand und Lieferzeit</summary><div class="aufklapp-inhalt"><p>Kein Versand. Nach der Bestellung vereinbaren wir mit Ihnen den Termin.</p><p><a href="../faq.html#versand">Alle Versandkosten</a></p></div></details>
+              <details class="aufklapp"><summary>Rückgabe und Widerruf</summary><div class="aufklapp-inhalt"><p>Sie können den Vertrag 14 Tage lang widerrufen. Findet die Schulung auf Ihren Wunsch früher statt und ist sie vollständig erbracht, erlischt das Widerrufsrecht.</p><p><a href="../widerruf.html">Widerrufsbelehrung</a> · <a href="../faq.html#rueckgabe">Fragen zur Rückgabe</a></p></div></details>
+              <details class="aufklapp"><summary>Hersteller und Produktsicherheit</summary><div class="aufklapp-inhalt"><p>Anbieter der Schulung: [NAME], [ADRESSE], [E-MAIL].</p></div></details>
+            </div>
+
+            <p class="textlinks"><a href="../faq.html">Häufige Fragen (FAQ)</a> <a href="../faq.html#versand">Versandkosten</a> <a href="../widerruf.html">Widerrufsbelehrung</a></p>
+            <p><a class="zurueck" href="../shop.html"><span aria-hidden="true">←</span> Zurück zur Shop-Übersicht</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== FUSS (auf allen Seiten gleich) ===== -->
+  <footer class="fuss">
+    <div class="wrap fuss-innen">
+      <div>
+        <a class="logo" href="../index.html" aria-label="KI-Dienstleistungen, zur Startseite">
+          <img class="logo-zeichen" src="../img/logo.svg" alt="" width="40" height="40">
+          <span class="logo-text"><span class="akzent">KI</span>-Dienstleistungen</span>
+        </a>
+        <p class="fuss-leitsatz">Sie haben die Aufgabe, wir bringen die KI.</p>
+      </div>
+
+      <nav aria-label="Rechtliches und Hilfe">
+        <ul class="fuss-links">
+          <li><a href="../impressum.html">Impressum</a></li>
+          <li><a href="../datenschutz.html">Datenschutz</a></li>
+          <li><a href="../agb.html">AGB</a></li>
+          <li><a href="../widerruf.html">Widerruf</a></li>
+          <li><a href="../faq.html#versand">Versand und Zahlung</a></li>
+          <li><a href="../faq.html">FAQ</a></li>
+          <li><a href="../kontakt.html">Kontakt</a></li>
+        </ul>
+      </nav>
+
+      <div>
+        <p class="fuss-titel">Zahlungsarten (Demo, ohne Funktion)</p>
+        <ul class="zahlarten" aria-label="Zahlungsarten (Demo, ohne Funktion)"><li>PayPal</li><li>Klarna</li><li>Amazon Pay</li><li>Vorkasse</li></ul>
+      </div>
+
+      <p class="fuss-hinweis">
+        Demo-Entwurf, rechtlich prüfen lassen. Alle Preise inkl.&nbsp;MwSt. zzgl. Versand.<br>
+        Anbieter: [NAME], [ADRESSE], [TELEFON], [E-MAIL]
+      </p>
+    </div>
+  </footer>
+
+  <!-- Meldungen: #meldung wird vorgelesen, #toast ist sichtbar -->
+  <p id="meldung" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  <div class="toast" id="toast" hidden>
+    <p class="toast-text"></p>
+    <a class="toast-link" href="#" hidden></a>
+    <button class="toast-zu" type="button" aria-label="Meldung schließen">×</button>
+  </div>
+  <!-- ===== /FUSS ===== -->
+
+</body>
+</html>
