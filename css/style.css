@@ -372,7 +372,8 @@ svg text { font-family: inherit; }
 }
 
 /* Tablet quer: Navigation sichtbar, Platz sparen (Name bleibt für Screenreader im aria-label) */
-@media (min-width: 821px) and (max-width: 1100px) {
+.hauptnav a { white-space: nowrap; }
+@media (min-width: 821px) and (max-width: 1240px) {
   .kopf .logo-text, .korb-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .hauptnav ul { gap: 1.1rem; }
 }
@@ -441,7 +442,10 @@ html { scroll-padding-top: calc(var(--demo-h) + 90px); }
 }
 .produkt-karte:hover { transform: translateY(-4px); box-shadow: 0 16px 34px rgba(22, 12, 40, .16); border-color: var(--petrol); }
 .produkt-karte:focus-within { outline: 3px solid var(--nacht); outline-offset: 3px; }
-.produkt-karte img { width: 100%; aspect-ratio: 1; object-fit: contain; padding: 1.25rem; background: var(--hell); }
+.produkt-karte picture, .produkt-karte img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--hell); }
+.produkt-karte form, .produkt-karte .preis-zusatz a { position: relative; z-index: 1; }
+.produkt-karte form { margin-top: .75rem; }
+.produkt-karte form .btn { width: 100%; }
 .produkt-karte-text { display: flex; flex: 1; flex-direction: column; gap: .35rem; padding: 1rem 1.1rem 1.25rem; }
 .produkt-karte h3 { font-size: 1.15rem; line-height: 1.3; }
 .produkt-karte h3 a { color: inherit; text-decoration: none; }
@@ -455,8 +459,8 @@ html { scroll-padding-top: calc(var(--demo-h) + 90px); }
 /* Produktseite */
 .zurueck { display: inline-flex; gap: .4rem; margin-bottom: 1.5rem; font-weight: 700; color: var(--petrol); text-underline-offset: 4px; }
 .produkt { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
-.produkt-bild { position: sticky; top: calc(var(--demo-h) + 96px); padding: clamp(1rem, 4vw, 2.5rem); border-radius: var(--radius); background: var(--hell); }
-.produkt-bild img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.produkt-bild { position: sticky; top: calc(var(--demo-h) + 96px); }
+.produkt-bild img { width: 100%; border-radius: var(--radius); background: var(--hell); }
 .bild-hinweis { margin-top: .6rem; text-align: center; font-size: .875rem; color: var(--petrol); }
 .produkt-info { display: flex; flex-direction: column; gap: 1.15rem; }
 .produkt-info h1 { font-size: clamp(1.9rem, 3.6vw, 2.6rem); line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
@@ -602,8 +606,82 @@ details.aufklapp[open] summary::after { content: "–"; }
 .faq-gruppe + .faq-gruppe { margin-top: 2.5rem; }
 .faq-gruppe h2 { margin-bottom: .5rem; font-size: clamp(1.35rem, 2.6vw, 1.75rem); font-weight: 800; }
 
-/* Startseite: Produktbild in dunkler Karte */
-.karte-foto { width: 100%; max-width: 220px; aspect-ratio: 1; padding: .75rem; border-radius: 14px; background: var(--hell); object-fit: contain; }
+/* Startseite: Foto in dunkler Karte */
+.karte-foto { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 14px; background: var(--hell); object-fit: cover; }
+
+/* =========================================================
+   9. BESSCharger: Fotos, Speicher-Anzeige, Szene, FAQ
+   ========================================================= */
+/* Button „Demo-Bestellung“: weiße Schrift auf Nacht */
+.btn-anfrage { background: var(--nacht); color: var(--weiss); }
+.btn-anfrage:hover { box-shadow: 0 10px 26px rgba(22, 12, 40, .35); }
+
+/* Foto mit Hinweis (KI-generiert) */
+.foto { margin: 0; display: grid; gap: .5rem; }
+.foto img { display: block; width: 100%; height: auto; border-radius: var(--radius); background: var(--hell); }
+.foto figcaption { font-size: .875rem; color: var(--petrol); }
+.sek-petrol .foto figcaption, .sek-nacht .foto figcaption, .seitenkopf .foto figcaption { color: var(--weiss); }
+.inhalt-zwei { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(1.5rem, 4vw, 3rem); align-items: center; }
+.inhalt-zwei + .inhalt-zwei { margin-top: clamp(2.5rem, 6vw, 4rem); }
+.inhalt-zwei h2 { margin-bottom: .6rem; font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; line-height: 1.15; }
+.inhalt-zwei .liste-punkte { margin-top: .75rem; }
+.inhalt-zwei .btn { margin-top: 1.25rem; }
+.preis-anfrage { font-size: 1.6rem; font-weight: 800; }
+
+/* Speicher-Anzeige auf der Produktseite */
+.speicher-box { display: grid; gap: .6rem; padding: 1rem 1.1rem; border: 2px solid var(--petrol); border-radius: 14px; background: var(--weiss); }
+.speicher-box h2 { font-size: 1rem; }
+.speicher-grafik svg { display: block; width: 100%; height: auto; max-height: 140px; }
+.speicher-text { font-weight: 700; }
+
+/* Branchen und Vorteile: Kacheln auf dunklem Grund */
+.kacheln-dunkel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 1rem; }
+.kachel { display: grid; align-content: start; gap: .4rem; padding: 1.25rem; border: 2px solid var(--teal); border-radius: var(--radius); }
+.kachel h3 { font-size: 1.1rem; }
+.kachel-symbol { width: 40px; height: 40px; }
+.sek-hell .kachel, .sek-weiss .kachel { border-color: var(--petrol); }
+
+/* FAQ: zweistufig aufklappbar */
+details.faq-ober { border: 2px solid var(--hell); border-radius: var(--radius); padding: 0 1.25rem; }
+details.faq-ober + details.faq-ober { margin-top: .9rem; }
+details.faq-ober > summary {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 56px; padding: .75rem 0;
+  font-size: 1.2rem; font-weight: 800; list-style: none; cursor: pointer;
+}
+details.faq-ober > summary::-webkit-details-marker { display: none; }
+details.faq-ober > summary::after { content: "+"; font-size: 1.6rem; line-height: 1; }
+details.faq-ober[open] > summary::after { content: "–"; }
+details.faq-ober > .faq-fragen { padding: 0 0 1rem .75rem; border-left: 3px solid var(--lime); margin-bottom: 1rem; }
+
+/* Startseite: animierte Szene (18 s Schleife, nur opacity/transform) */
+.szene { width: 100%; max-width: 620px; margin-inline: auto; }
+.szene text { font-family: inherit; }
+.sz-schritt, .sz-person, .sz-bau { opacity: 0; }
+.sz-schritt.s6 { opacity: 1; }
+.sz-person { animation: sz-personen 18s ease-in-out infinite; }
+.sz-bau { animation: sz-bau 18s ease-in-out infinite; }
+.sz-saeule { transform-box: fill-box; transform-origin: bottom; animation: sz-saeule 18s ease-in-out infinite; }
+.sz-speicher { transform-box: fill-box; transform-origin: bottom; animation: sz-speicher 18s ease-in-out infinite; }
+.sz-auto { animation: sz-auto 18s ease-in-out infinite; }
+.sz-kabel { animation: sz-kabel 18s ease-in-out infinite; }
+.sz-strom { stroke-dasharray: 6 10; animation: sz-strom .8s linear infinite; }
+.sz-ladung { transform-box: fill-box; transform-origin: left; animation: sz-ladung 18s ease-in-out infinite; }
+.sz-schritt { animation: sz-schritt 18s linear infinite both; }
+.sz-schritt.s2 { animation-delay: 3s; } .sz-schritt.s3 { animation-delay: 6s; }
+.sz-schritt.s4 { animation-delay: 9s; } .sz-schritt.s5 { animation-delay: 12s; } .sz-schritt.s6 { animation-delay: 15s; }
+@keyframes sz-schritt { 0% { opacity: 0; } 2%, 15% { opacity: 1; } 17%, 100% { opacity: 0; } }
+@keyframes sz-personen { 0%, 15% { opacity: 0; } 18%, 31% { opacity: 1; } 34%, 100% { opacity: 0; } }
+@keyframes sz-bau { 0%, 32% { opacity: 0; } 35%, 48% { opacity: 1; } 51%, 100% { opacity: 0; } }
+@keyframes sz-saeule { 0%, 33% { opacity: 0; transform: scaleY(0); } 36% { opacity: 1; } 44%, 96% { opacity: 1; transform: scaleY(1); } 100% { opacity: 0; transform: scaleY(1); } }
+@keyframes sz-speicher { 0%, 50% { opacity: 0; transform: scaleY(0); } 52% { opacity: 1; } 58%, 96% { opacity: 1; transform: scaleY(1); } 100% { opacity: 0; transform: scaleY(1); } }
+@keyframes sz-auto { 0%, 66% { opacity: 0; transform: translateX(240px); } 68% { opacity: 1; } 76%, 96% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(0); } }
+@keyframes sz-kabel { 0%, 83% { opacity: 0; } 86%, 96% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sz-strom { to { stroke-dashoffset: -32; } }
+@keyframes sz-ladung { 0%, 85% { transform: scaleX(.1); } 96% { transform: scaleX(1); } 100% { transform: scaleX(1); } }
+
+@media (max-width: 900px) {
+  .inhalt-zwei { grid-template-columns: 1fr; }
+}
 
 /* Meldung (sichtbar) – die hörbare Ansage läuft über #meldung (role="status") */
 .toast {

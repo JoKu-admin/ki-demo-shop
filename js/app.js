@@ -1,10 +1,10 @@
 /* =========================================================
-   KI-Dienstleistungen – Demo-Shop
+   BESSCharger GmbH – Demo-Website
    1 Merker „JavaScript läuft“   2 Handy-Menü   3 Aktiver Menüpunkt
-   4 Einblenden   5 Hilfen (Geld in Cent, Speicher)   6 Meldungen
-   7 Warenkorb-Zähler   8 Produktseite   9 Warenkorb-Seite
-   10 Kasse   11 Kontaktformular
-   Demo: keine Zahlung, es wird nichts gesendet. Keine Bibliotheken.
+   4 Einblenden   5 Hilfen (Speicher-Regel, Warenkorb-Speicher)
+   6 Meldungen   7 Warenkorb-Zähler   8 Produktseite und Shop-Kacheln
+   9 Warenkorb-Seite   10 Anfrage (Kasse)   11 Kontaktformular
+   Demo: keine Preise, keine Zahlung, es wird nichts gesendet. Keine Bibliotheken.
    ========================================================= */
 "use strict";
 
@@ -63,31 +63,46 @@ const BASIS = ((document.currentScript && document.currentScript.src) || "").rep
   elemente.forEach((el) => { el.classList.add("reveal"); beobachter.observe(el); });
 })();
 
+/* Aufklapper öffnen, wenn ein Link direkt darauf zeigt (z. B. faq.html#angebot) */
+function ankerOeffnen() {
+  const ziel = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (ziel && ziel.tagName === "DETAILS") ziel.open = true;
+}
+ankerOeffnen();
+window.addEventListener("hashchange", ankerOeffnen);
+
 /* 5. Hilfen ------------------------------------------------ */
-const MAX_MENGE = 15;                 // höchstens 15 Stück je Artikel
-const SPEICHER = "kd-warenkorb";      // Name im sessionStorage
-const MWST_SATZ = 19;                 // Prozent, in allen Preisen enthalten
+const MAX_MENGE = 10;                 // höchstens 10 Ladesäulen je Position
+const SPEICHER = "bc-warenkorb";      // Name im sessionStorage
+const ARTEN = ["einzel-speicher", "doppel-speicher", "einzel", "doppel"];
 
-// Alle Beträge sind ganze Cent (keine Kommazahlen beim Rechnen). Ausgabe in Euro mit 2 Nachkommastellen.
-const euroFormat = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
-const euro = (cent) => euroFormat.format(cent / 100);
-const mwstAnteil = (bruttoCent) => Math.round(bruttoCent * MWST_SATZ / (100 + MWST_SATZ));
-
-// Fiktive Versandkosten in Cent (Demo, anpassbar). Schulungen werden nicht versendet.
-const VERSAND = {
-  merch:   { standard: { DE: 490, EU: 990 }, express: { DE: 990, EU: 1990 } },
-  rechner: { standard: { DE: 2900, EU: 4900 } }      // Spedition, kein Express
-};
-const LIEFERZEIT = {
-  merch:   { standard: { DE: "3–5 Werktage", EU: "5–8 Werktage" }, express: { DE: "1–2 Werktage", EU: "2–4 Werktage" } },
-  rechner: "auf Anfrage",
-  schulung: "Termin nach Absprache"
-};
+/* Speicher-Regel (Demo):
+   Einzel-Säulen mit Speicher: je 2 Säulen ein 125-kWh-Kabinett, eine übrige Säule ein 60-kWh-Kabinett.
+   Doppel-Säulen mit Speicher: je Säule ein 125-kWh-Kabinett. Ohne Speicher: 0 kWh. */
+function kabinette(art, n) {
+  if (art === "einzel-speicher") return { k125: Math.floor(n / 2), k60: n % 2 };
+  if (art === "doppel-speicher") return { k125: n, k60: 0 };
+  return { k125: 0, k60: 0 };
+}
+function speicherKwh(art, n) {
+  const k = kabinette(art, n);
+  return k.k125 * 125 + k.k60 * 60;
+}
+const ladepunkte = (art, n) => (art.startsWith("doppel") ? 2 * n : n);
+function kabinettText(art, n) {
+  const k = kabinette(art, n);
+  const teile = [];
+  if (k.k125) teile.push(`${k.k125} × 125 kWh`);
+  if (k.k60) teile.push(`${k.k60} × 60 kWh`);
+  return teile.join(" + ");
+}
+const saeulenWort = (n) => (n === 1 ? "Ladesäule" : "Ladesäulen");
+const punkteText = (art, n) => { const z = ladepunkte(art, n); return `${z} ${z === 1 ? "Ladepunkt" : "Ladepunkte"}`; };
 
 // Text sicher in HTML einsetzen (Inhalte aus dem Speicher nie ungeprüft einbauen)
 const esc = (t) => String(t).replace(/[&<>"']/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[z]));
 
-// Im Speicher stehen nur Artikeldaten, nie Namen, Adressen oder E-Mails.
+// Im Speicher stehen nur Produktdaten, nie Namen, Adressen oder E-Mails.
 function korbLesen() {
   try {
     const roh = JSON.parse(sessionStorage.getItem(SPEICHER) || "[]");
@@ -97,10 +112,8 @@ function korbLesen() {
   }
 }
 function positionGueltig(p) {
-  return p && typeof p.id === "string" && typeof p.name === "string" &&
-    Number.isInteger(p.preisCent) && p.preisCent >= 0 &&
-    Number.isInteger(p.menge) && p.menge >= 1 && p.menge <= MAX_MENGE &&
-    ["merch", "rechner", "schulung"].includes(p.art);
+  return p && typeof p.id === "string" && typeof p.name === "string" && ARTEN.includes(p.art) &&
+    Number.isInteger(p.menge) && p.menge >= 1 && p.menge <= MAX_MENGE;
 }
 function korbSpeichern(korb) {
   try { sessionStorage.setItem(SPEICHER, JSON.stringify(korb)); } catch (e) { /* Speicher gesperrt: Demo läuft ohne */ }
@@ -110,28 +123,8 @@ function korbLeeren() {
   try { sessionStorage.removeItem(SPEICHER); } catch (e) { /* nichts zu tun */ }
   zaehlerAktualisieren([]);
 }
-const stueck = (korb) => korb.reduce((s, p) => s + p.menge, 0);
-const warenwert = (korb) => korb.reduce((s, p) => s + p.preisCent * p.menge, 0);
-
-// Welche Versandart braucht der Warenkorb? Rechner bestimmen den Versand (Spedition).
-function versandTyp(korb) {
-  if (korb.some((p) => p.art === "rechner")) return "rechner";
-  if (korb.some((p) => p.art === "merch")) return "merch";
-  return "keiner";
-}
-// Versandkosten in Cent oder null, solange Land/Versandart fehlen
-function versandkosten(korb, land, art) {
-  const typ = versandTyp(korb);
-  if (typ === "keiner") return 0;
-  if (!land) return null;
-  const zone = land === "DE" ? "DE" : "EU";
-  if (typ === "rechner") return VERSAND.rechner.standard[zone];
-  return art ? VERSAND.merch[art][zone] : null;
-}
-function lieferzeitText(p) {
-  if (p.art === "merch") return `${LIEFERZEIT.merch.standard.DE} (Deutschland), ${LIEFERZEIT.merch.standard.EU} (EU)`;
-  return LIEFERZEIT[p.art];
-}
+const summe = (korb, f) => korb.reduce((s, p) => s + f(p), 0);
+const anzahlSaeulen = (korb) => summe(korb, (p) => p.menge);
 
 /* 6. Meldungen: sichtbar (Toast) und hörbar (#meldung, role="status") */
 let toastZeit;
@@ -175,7 +168,7 @@ function melde(text, link, optionen = {}) {
 
 /* 7. Warenkorb-Zähler im Kopf (auf jeder Seite) */
 function zaehlerAktualisieren(korb) {
-  const anzahl = stueck(korb);
+  const anzahl = anzahlSaeulen(korb);
   document.querySelectorAll("[data-korb-zahl]").forEach((el) => { el.textContent = anzahl; });
 }
 zaehlerAktualisieren(korbLesen());
@@ -200,129 +193,139 @@ function mengeBegrenzen(input) {
   return n;
 }
 
-/* 8. Produktseite: Menge, Größe, „In den Warenkorb“ ----------- */
+/* Kleine Grafik: Säulen und Speicher-Kabinette (für Produktseite) */
+function speicherGrafik(art, n) {
+  const k = kabinette(art, n);
+  const doppelt = art.startsWith("doppel");
+  let x = 8, teile = "";
+  for (let i = 0; i < n; i++) {
+    teile += `<rect x="${x}" y="22" width="${doppelt ? 26 : 18}" height="62" rx="5" fill="#160C28"/>` +
+             `<rect x="${x + 4}" y="30" width="${doppelt ? 18 : 10}" height="10" rx="2" fill="#B7FF4F"/>`;
+    x += doppelt ? 32 : 24;
+  }
+  x += 10;
+  for (let i = 0; i < k.k125; i++) { teile += `<rect x="${x}" y="40" width="46" height="44" rx="5" fill="#3A606E"/><text x="${x + 23}" y="66" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">125</text>`; x += 52; }
+  for (let i = 0; i < k.k60; i++) { teile += `<rect x="${x}" y="54" width="30" height="30" rx="5" fill="#607B7D"/><text x="${x + 15}" y="73" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">60</text>`; x += 36; }
+  const breite = Math.max(x + 4, 120);
+  return `<svg viewBox="0 0 ${breite} 92" aria-hidden="true" focusable="false"><rect x="0" y="86" width="${breite}" height="4" rx="2" fill="#828E82"/>${teile}</svg>`;
+}
+
+/* 8. Produktseite und Shop-Kacheln: „In den Warenkorb“ ------ */
 document.querySelectorAll("form.kauf").forEach((form) => {
   const d = form.dataset;
   const input = form.querySelector(".menge input");
   const mengeHinweis = form.querySelector("#menge-fehler");
-  const gruppe = form.querySelector("fieldset.optionen");
+  const anzeigeText = document.getElementById("speicher-text");
+  const anzeigeGrafik = document.getElementById("speicher-grafik");
 
-  // Tippen über 15 wird sofort begrenzt und erklärt
-  input.addEventListener("input", () => {
-    if (parseInt(input.value, 10) > MAX_MENGE) {
-      input.value = MAX_MENGE;
-      mengeHinweis.textContent = `Höchstens ${MAX_MENGE} Stück pro Artikel.`;
-    } else {
-      mengeHinweis.textContent = "";
-    }
-  });
-  input.addEventListener("blur", () => mengeBegrenzen(input));
-  form.querySelectorAll("[data-schritt]").forEach((b) => b.addEventListener("click", () => {
-    const vorher = parseInt(input.value, 10) || 1;
-    const neu = vorher + Number(b.dataset.schritt);
-    input.value = Math.min(MAX_MENGE, Math.max(1, neu));
-    mengeHinweis.textContent = neu > MAX_MENGE ? `Höchstens ${MAX_MENGE} Stück pro Artikel.` : "";
-    ansage(`Menge: ${input.value}`);
-  }));
-  if (gruppe) gruppe.addEventListener("change", () => fehlerLoeschen(gruppe));
+  function anzeigen() {
+    if (!input || !anzeigeText) return;
+    const n = parseInt(input.value, 10) || 1;
+    const kwh = speicherKwh(d.art, n);
+    anzeigeText.textContent = kwh
+      ? `${n} ${saeulenWort(n)} · ${punkteText(d.art, n)} · Speicher ${kwh} kWh (${kabinettText(d.art, n)})`
+      : `${n} ${saeulenWort(n)} · ${punkteText(d.art, n)} · ohne Speicher`;
+    anzeigeGrafik.innerHTML = speicherGrafik(d.art, n);
+  }
+
+  if (input) {
+    // Tippen über 10 wird sofort begrenzt und erklärt
+    input.addEventListener("input", () => {
+      if (parseInt(input.value, 10) > MAX_MENGE) {
+        input.value = MAX_MENGE;
+        mengeHinweis.textContent = `Höchstens ${MAX_MENGE} Ladesäulen je Anfrage.`;
+      } else {
+        mengeHinweis.textContent = "";
+      }
+      anzeigen();
+    });
+    input.addEventListener("blur", () => { mengeBegrenzen(input); anzeigen(); });
+    form.querySelectorAll("[data-schritt]").forEach((b) => b.addEventListener("click", () => {
+      const vorher = parseInt(input.value, 10) || 1;
+      const neu = vorher + Number(b.dataset.schritt);
+      input.value = Math.min(MAX_MENGE, Math.max(1, neu));
+      mengeHinweis.textContent = neu > MAX_MENGE ? `Höchstens ${MAX_MENGE} Ladesäulen je Anfrage.` : "";
+      anzeigen();
+      ansage(anzeigeText ? anzeigeText.textContent : `Menge: ${input.value}`);
+    }));
+    anzeigen();
+  }
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    let variante = "";
-    if (gruppe) {
-      const gewaehlt = gruppe.querySelector("input:checked");
-      if (!gewaehlt) {
-        const was = gruppe.dataset.bezeichnung || "eine Variante"; // z. B. „eine Größe“, „ein Format“
-        fehlerSetzen(gruppe, `Bitte wählen Sie ${was}.`);
-        melde(`Bitte wählen Sie zuerst ${was}.`, { text: "Hilfe", href: BASIS + "faq.html#bestellung" });
-        gruppe.querySelector("input").focus();
-        return;
-      }
-      variante = gewaehlt.value;
-    }
-    const menge = mengeBegrenzen(input);
+    const menge = input ? mengeBegrenzen(input) : 1;
     const korb = korbLesen();
-    const vorhanden = korb.find((p) => p.id === d.id && p.variante === variante);
+    const vorhanden = korb.find((p) => p.id === d.id);
     let zusatz = "";
     if (vorhanden) {
-      const summe = vorhanden.menge + menge;
-      vorhanden.menge = Math.min(MAX_MENGE, summe);
-      if (summe > MAX_MENGE) zusatz = ` Höchstens ${MAX_MENGE} Stück je Artikel, jetzt ${vorhanden.menge}.`;
+      const neu = vorhanden.menge + menge;
+      vorhanden.menge = Math.min(MAX_MENGE, neu);
+      if (neu > MAX_MENGE) zusatz = ` Höchstens ${MAX_MENGE} je Produkt, jetzt ${vorhanden.menge}.`;
     } else {
-      // DEMO: Der Preis kommt aus dem HTML. ECHTBETRIEB: Der Server prüft jeden Preis gegen die Datenbank.
-      korb.push({
-        id: d.id, name: d.name, variante, menge,
-        preisCent: parseInt(d.preisCent, 10), art: d.art, bild: d.bild, url: d.url
-      });
+      korb.push({ id: d.id, name: d.name, art: d.art, menge, bild: d.bild, url: d.url });
     }
     korbSpeichern(korb);
-    const text = `${menge} × ${d.name}${variante ? " (" + variante + ")" : ""} liegt jetzt im Warenkorb.${zusatz}`;
-    melde(text, { text: "Zum Warenkorb", href: BASIS + "warenkorb.html" });
+    melde(`${menge} × ${d.name} liegt jetzt im Warenkorb.${zusatz}`, { text: "Zum Warenkorb", href: BASIS + "warenkorb.html" });
   });
 });
 
 /* 9. Warenkorb-Seite ---------------------------------------- */
+function uebersichtHtml(korb) {
+  const kwh = summe(korb, (p) => speicherKwh(p.art, p.menge));
+  return `<dl>
+      <div><dt>Ladesäulen</dt><dd>${anzahlSaeulen(korb)}</dd></div>
+      <div><dt>Ladepunkte</dt><dd>${summe(korb, (p) => ladepunkte(p.art, p.menge))}</dd></div>
+      <div><dt>Batteriespeicher gesamt</dt><dd>${kwh ? kwh + " kWh" : "ohne"}</dd></div>
+      <div class="gesamt"><dt>Preis</dt><dd>auf Anfrage</dd></div>
+    </dl>`;
+}
+
 (function () {
   const ziel = document.getElementById("korb-app");
   if (!ziel) return;
-
-  function versandZeile(korb) {
-    const typ = versandTyp(korb);
-    if (typ === "keiner") return `<div><dt>Versand</dt><dd>entfällt (Schulung)</dd></div>`;
-    if (typ === "rechner") {
-      return `<div><dt>Versand Deutschland (Spedition)</dt><dd>${euro(VERSAND.rechner.standard.DE)}</dd></div>
-        <div><dt>Versand EU (Spedition)</dt><dd>${euro(VERSAND.rechner.standard.EU)}</dd></div>`;
-    }
-    return `<div><dt>Versand Deutschland</dt><dd>Standard ${euro(VERSAND.merch.standard.DE)}<br>Express ${euro(VERSAND.merch.express.DE)}</dd></div>
-      <div><dt>Versand EU</dt><dd>Standard ${euro(VERSAND.merch.standard.EU)}<br>Express ${euro(VERSAND.merch.express.EU)}</dd></div>`;
-  }
 
   function zeichnen() {
     const korb = korbLesen();
     if (!korb.length) {
       ziel.innerHTML = `<div class="leer">
           <h2 id="korb-titel" tabindex="-1">Ihr Warenkorb ist leer.</h2>
-          <p>Stöbern Sie im Shop und legen Sie Artikel hinein.</p>
-          <a class="btn btn-dunkel" href="${BASIS}shop.html">Zum Shop</a>
+          <p>Wählen Sie Ladesäulen aus unseren Produkten.</p>
+          <a class="btn btn-dunkel" href="${BASIS}shop.html">Zu den Produkten</a>
         </div>`;
       return;
     }
     const zeilen = korb.map((p, i) => {
-      const titel = esc(p.name) + (p.variante ? ` (${esc(p.variante)})` : "");
+      const titel = esc(p.name);
+      const kwh = speicherKwh(p.art, p.menge);
       return `<li class="korb-pos">
         <img src="${esc(BASIS + p.bild)}" alt="" width="96" height="96">
         <div>
           <h3><a href="${esc(BASIS + p.url)}">${titel}</a></h3>
-          <p class="korb-meta">Einzelpreis ${euro(p.preisCent)}${p.art === "schulung" ? " pro Tag" : ""} · Lieferzeit: ${esc(lieferzeitText(p))}</p>
+          <p class="korb-meta">${punkteText(p.art, p.menge)} · ${kwh ? `Speicher ${kwh} kWh (${kabinettText(p.art, p.menge)})` : "ohne Speicher"}</p>
           <div class="korb-aktionen">
-            <div class="menge" role="group" aria-label="${p.art === "schulung" ? "Anzahl Tage" : "Menge"} für ${titel}">
-              <button type="button" data-aktion="minus" data-index="${i}" aria-label="Eins weniger">−</button>
-              <input type="number" inputmode="numeric" min="1" max="${MAX_MENGE}" value="${p.menge}" data-index="${i}" aria-label="${p.art === "schulung" ? "Anzahl Tage" : "Menge"}">
-              <button type="button" data-aktion="plus" data-index="${i}" aria-label="Eins mehr">+</button>
+            <div class="menge" role="group" aria-label="Anzahl Ladesäulen für ${titel}">
+              <button type="button" data-aktion="minus" data-index="${i}" aria-label="Eine weniger">−</button>
+              <input type="number" inputmode="numeric" min="1" max="${MAX_MENGE}" value="${p.menge}" data-index="${i}" aria-label="Anzahl Ladesäulen">
+              <button type="button" data-aktion="plus" data-index="${i}" aria-label="Eine mehr">+</button>
             </div>
             <button type="button" class="link-knopf" data-aktion="entfernen" data-index="${i}">Entfernen<span class="sr-only">: ${titel}</span></button>
           </div>
         </div>
-        <p class="korb-pos-preis">${euro(p.preisCent * p.menge)}</p>
+        <p class="korb-pos-preis">auf Anfrage</p>
       </li>`;
     }).join("");
 
-    const wert = warenwert(korb);
     ziel.innerHTML = `<div class="korb-layout">
         <section aria-labelledby="korb-titel">
-          <h2 id="korb-titel" tabindex="-1" class="sr-only">Artikel im Warenkorb</h2>
+          <h2 id="korb-titel" tabindex="-1" class="sr-only">Produkte im Warenkorb</h2>
           <ul class="korb-liste">${zeilen}</ul>
-          <p style="margin-top:1.25rem"><a class="zurueck" href="${BASIS}shop.html"><span aria-hidden="true">←</span> Weiter einkaufen</a></p>
+          <p style="margin-top:1.25rem"><a class="zurueck" href="${BASIS}shop.html"><span aria-hidden="true">←</span> Weitere Produkte</a></p>
         </section>
         <aside class="summen" aria-labelledby="summen-titel">
           <h2 id="summen-titel">Übersicht</h2>
-          <dl>
-            <div><dt>Zwischensumme (${stueck(korb)} ${stueck(korb) === 1 ? "Artikel" : "Artikel"})</dt><dd>${euro(wert)}</dd></div>
-            ${versandZeile(korb)}
-            <div class="gesamt"><dt>Summe ohne Versand</dt><dd>${euro(wert)}</dd></div>
-          </dl>
-          <p class="klein-text">Alle Preise inkl. ${MWST_SATZ}&nbsp;% MwSt. (enthalten: ${euro(mwstAnteil(wert))}). Die Gesamtsumme mit Versand sehen Sie in der Kasse, sobald Sie Land und Versandart wählen. <a href="${BASIS}faq.html#versand">Versandkosten</a></p>
-          <a class="btn btn-dunkel" href="${BASIS}kasse.html">Zur Kasse</a>
+          ${uebersichtHtml(korb)}
+          <p class="klein-text">Unverbindlich: Sie erhalten ein individuelles Angebot. <a href="${BASIS}faq.html#angebot">Wie läuft das ab?</a></p>
+          <a class="btn btn-dunkel" href="${BASIS}kasse.html">Weiter zur Anfrage</a>
         </aside>
       </div>`;
   }
@@ -337,8 +340,9 @@ document.querySelectorAll("form.kauf").forEach((form) => {
     zeichnen();
     const fokus = ziel.querySelector(`${fokusAuf}[data-index="${index}"]`);
     if (fokus) fokus.focus();
-    let text = `Menge ${p.name}: ${p.menge}. Zwischensumme ${euro(warenwert(korb))}.`;
-    if (neu > MAX_MENGE) text = `Höchstens ${MAX_MENGE} Stück. ` + text;
+    const kwh = speicherKwh(p.art, p.menge);
+    let text = `${p.name}: ${p.menge} ${saeulenWort(p.menge)}${kwh ? `, Speicher ${kwh} kWh` : ""}.`;
+    if (neu > MAX_MENGE) text = `Höchstens ${MAX_MENGE}. ` + text;
     if (p.menge !== vorher || neu > MAX_MENGE) ansage(text);
   }
 
@@ -366,7 +370,7 @@ document.querySelectorAll("form.kauf").forEach((form) => {
   zeichnen();
 })();
 
-/* 10. Kasse -------------------------------------------------- */
+/* 10. Anfrage (Kasse) ---------------------------------------- */
 (function () {
   const form = document.getElementById("kasse-form");
   if (!form) return;
@@ -376,102 +380,45 @@ document.querySelectorAll("form.kauf").forEach((form) => {
   if (!korb.length) {
     app.innerHTML = `<div class="leer">
         <h2>Ihr Warenkorb ist leer.</h2>
-        <p>Für die Kasse brauchen Sie mindestens einen Artikel.</p>
-        <a class="btn btn-dunkel" href="${BASIS}shop.html">Zum Shop</a>
+        <p>Für eine Anfrage brauchen Sie mindestens ein Produkt.</p>
+        <a class="btn btn-dunkel" href="${BASIS}shop.html">Zu den Produkten</a>
       </div>`;
     return;
   }
 
-  const typ = versandTyp(korb);
-  const versandGruppe = document.getElementById("versand-gruppe");
-  const zahlGruppe = document.getElementById("zahlung-gruppe");
-  const summeBox = document.getElementById("kasse-summe");
   const fehlerBox = document.getElementById("fehlerliste");
-  const schulungStart = document.getElementById("schulung-start-feld");
-
-  // Versandarten passend zum Warenkorb anzeigen
-  const standardInfo = form.querySelector('[data-versand-info="standard"]');
-  const expressInfo = form.querySelector('[data-versand-info="express"]');
-  if (typ === "keiner") {
-    versandGruppe.hidden = true;
-    document.getElementById("kein-versand").hidden = false;
-  } else if (typ === "rechner") {
-    // Mit KI-Rechner gibt es nur eine Versandart: Spedition. Keine Auswahl nötig.
-    versandGruppe.querySelector(".wahl-liste").hidden = true;
-    const info = document.getElementById("versand-rechner");
-    info.textContent = `Versand per Spedition, versichert: Deutschland ${euro(VERSAND.rechner.standard.DE)}, EU ${euro(VERSAND.rechner.standard.EU)}. Gilt für die ganze Bestellung. Express ist nicht möglich. Lieferzeit auf Anfrage.`;
-    info.hidden = false;
-  } else {
-    standardInfo.textContent = `Deutschland ${euro(VERSAND.merch.standard.DE)} (${LIEFERZEIT.merch.standard.DE}) · EU ${euro(VERSAND.merch.standard.EU)} (${LIEFERZEIT.merch.standard.EU})`;
-    expressInfo.textContent = `Deutschland ${euro(VERSAND.merch.express.DE)} (${LIEFERZEIT.merch.express.DE}) · EU ${euro(VERSAND.merch.express.EU)} (${LIEFERZEIT.merch.express.EU})`;
-  }
-  if (korb.some((p) => p.art === "schulung")) schulungStart.hidden = false;
-
+  const modellGruppe = document.getElementById("modell-gruppe");
   const wert = (name) => { const el = form.elements[name]; return el ? el.value : ""; };
-  const zahlNamen = { paypal: "PayPal", klarna: "Klarna", amazonpay: "Amazon Pay", vorkasse: "Vorkasse (Überweisung)" };
+  const modellNamen = { epc: "Kauf mit schlüsselfertigem Bau (EPC)", betreiber: "Betreibermodell mit Umsatzbeteiligung", offen: "Noch offen, bitte beraten" };
 
-  function lieferzeitGesamt(land, art) {
-    const teile = [];
-    if (typ === "merch" && land && art) teile.push(`Merchandise: ${LIEFERZEIT.merch[art][land === "DE" ? "DE" : "EU"]}`);
-    if (typ === "merch" && !(land && art)) teile.push("Merchandise: je nach Land und Versandart");
-    if (typ === "rechner") teile.push("Lieferung auf Anfrage (wir melden uns mit einem Termin)");
-    if (korb.some((p) => p.art === "schulung")) teile.push("Schulung: Termin nach Absprache");
-    return teile.join(" · ");
-  }
-
-  let letzteGesamt = null;
-  function summeZeichnen() {
-    const land = wert("land");
-    const art = typ === "merch" ? wert("versand") : (typ === "rechner" ? "standard" : "");
-    const waren = warenwert(korb);
-    const versand = versandkosten(korb, land, art);
-    const gesamt = versand === null ? null : waren + versand;
-    const posten = korb.map((p) => `<div><dt>${p.menge} × ${esc(p.name)}${p.variante ? ` (${esc(p.variante)})` : ""}</dt><dd>${euro(p.preisCent * p.menge)}</dd></div>`).join("");
-    summeBox.innerHTML = `
-      <h3 id="summe-titel">Ihre Bestellung</h3>
-      <dl>
-        ${posten}
-        <div><dt>Zwischensumme</dt><dd>${euro(waren)}</dd></div>
-        <div><dt>Versand</dt><dd>${typ === "keiner" ? "entfällt" : (versand === null ? (typ === "rechner" ? "bitte Lieferland wählen" : "bitte Land und Versandart wählen") : euro(versand))}</dd></div>
-        <div class="gesamt"><dt>Gesamtsumme</dt><dd>${gesamt === null ? "–" : euro(gesamt)}</dd></div>
-      </dl>
-      <p class="klein-text">${gesamt === null ? "" : `Enthält ${MWST_SATZ}&nbsp;% MwSt.: ${euro(mwstAnteil(gesamt))}. `}Keine weiteren Kosten.</p>
-      <p class="klein-text"><strong>Lieferzeit:</strong> ${esc(lieferzeitGesamt(land, art))}</p>
-      <p class="klein-text"><strong>Zahlungsart:</strong> ${wert("zahlung") ? zahlNamen[wert("zahlung")] : "noch nicht gewählt"}</p>`;
-    if (gesamt !== null && gesamt !== letzteGesamt) ansage(`Gesamtsumme jetzt ${euro(gesamt)}.`);
-    letzteGesamt = gesamt;
-  }
-  form.addEventListener("change", summeZeichnen);
-  summeZeichnen();
+  // Übersicht direkt vor dem Button
+  const posten = korb.map((p) => `<li>${p.menge} × ${esc(p.name)}</li>`).join("");
+  document.getElementById("kasse-summe").innerHTML =
+    `<h3 id="summe-titel">Ihre Anfrage</h3><ul class="liste-punkte">${posten}</ul>${uebersichtHtml(korb)}
+     <p class="klein-text">Unverbindlich und kostenfrei. Preis, Lieferzeit und Bauzeit erhalten Sie mit dem Angebot.</p>`;
 
   // Prüfregeln: [Feld, Prüfung, Fehlertext]
   const regeln = [
-    ["vorname", (v) => v.trim() !== "", "Bitte geben Sie Ihren Vornamen ein."],
-    ["nachname", (v) => v.trim() !== "", "Bitte geben Sie Ihren Nachnamen ein."],
+    ["firma", (v) => v.trim() !== "", "Bitte geben Sie den Namen Ihres Unternehmens ein."],
+    ["ansprechperson", (v) => v.trim() !== "", "Bitte geben Sie eine Ansprechperson an."],
     ["email", (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()), "Bitte geben Sie eine gültige E-Mail-Adresse ein, z. B. name@beispiel.de."],
-    ["strasse", (v) => v.trim() !== "", "Bitte geben Sie Straße und Hausnummer ein."],
-    ["land", (v) => v !== "", "Bitte wählen Sie das Lieferland."],
-    ["plz", (v) => (wert("land") === "DE" ? /^\d{5}$/ : /^[A-Za-z0-9 -]{3,10}$/).test(v.trim()),
-      wert("land") === "DE" ? "Die Postleitzahl hat in Deutschland 5 Ziffern." : "Bitte geben Sie eine gültige Postleitzahl ein."],
-    ["ort", (v) => v.trim() !== "", "Bitte geben Sie den Ort ein."]
+    ["telefon", (v) => v.trim() === "" || /^[+0-9 ()/-]{6,20}$/.test(v.trim()), "Bitte nur Ziffern, Leerzeichen, + oder - verwenden."],
+    ["plz", (v) => /^\d{5}$/.test(v.trim()), "Die Postleitzahl hat 5 Ziffern."],
+    ["ort", (v) => v.trim() !== "", "Bitte geben Sie den Ort des Standorts ein."],
+    ["branche", (v) => v !== "", "Bitte wählen Sie Ihre Branche."]
   ];
 
   function pruefen() {
     const fehler = [];
     regeln.forEach(([name, ok, text]) => {
       const el = document.getElementById(name);
-      if (name === "plz") text = wert("land") === "DE" ? "Die Postleitzahl hat in Deutschland 5 Ziffern." : "Bitte geben Sie eine gültige Postleitzahl ein.";
       if (ok(el.value)) fehlerLoeschen(el); else { fehlerSetzen(el, text); fehler.push([el.id, text]); }
     });
-    if (typ === "merch") {
-      if (wert("versand")) fehlerLoeschen(versandGruppe);
-      else { fehlerSetzen(versandGruppe, "Bitte wählen Sie eine Versandart."); fehler.push(["versand-standard", "Bitte wählen Sie eine Versandart."]); }
-    }
-    if (wert("zahlung")) fehlerLoeschen(zahlGruppe);
-    else { fehlerSetzen(zahlGruppe, "Bitte wählen Sie eine Zahlungsart."); fehler.push(["zahlung-paypal", "Bitte wählen Sie eine Zahlungsart."]); }
-    const agb = document.getElementById("agb");
-    if (agb.checked) fehlerLoeschen(agb);
-    else { fehlerSetzen(agb, "Bitte bestätigen Sie die AGB und die Widerrufsbelehrung."); fehler.push(["agb", "Bitte bestätigen Sie die AGB und die Widerrufsbelehrung."]); }
+    if (wert("modell")) fehlerLoeschen(modellGruppe);
+    else { fehlerSetzen(modellGruppe, "Bitte wählen Sie ein Modell."); fehler.push(["modell-epc", "Bitte wählen Sie ein Modell."]); }
+    const b2b = document.getElementById("unternehmen");
+    if (b2b.checked) fehlerLoeschen(b2b);
+    else { fehlerSetzen(b2b, "Bitte bestätigen Sie, dass Sie als Unternehmen anfragen."); fehler.push(["unternehmen", "Bitte bestätigen Sie, dass Sie als Unternehmen anfragen."]); }
     return fehler;
   }
 
@@ -494,33 +441,26 @@ document.querySelectorAll("form.kauf").forEach((form) => {
     fehlerlisteZeigen(fehler);
     if (fehler.length) {
       fehlerBox.focus();
-      melde(`Es fehlen noch ${fehler.length} Angaben. Die Liste steht oben im Formular.`, { text: "Hilfe", href: BASIS + "faq.html#bestellung" }, { stumm: true });
+      melde(`Es fehlen noch ${fehler.length} Angaben. Die Liste steht oben im Formular.`, { text: "Hilfe", href: BASIS + "faq.html#angebot" }, { stumm: true });
       return;
     }
 
     /* ECHTBETRIEB (nicht Teil der Demo):
-       Der Browser schickt nur Artikelnummern, Varianten und Mengen an den Server.
-       Der Server liest die Preise aus der Datenbank, rechnet alles neu, speichert die Bestellung
-       und leitet direkt zum gewählten Zahlungsanbieter weiter. Browser-Preisen wird nie vertraut. */
-    const land = wert("land");
-    const art = typ === "merch" ? wert("versand") : (typ === "rechner" ? "standard" : "");
-    const versand = versandkosten(korb, land, art);
-    const gesamt = warenwert(korb) + versand;
-    const zahlung = zahlNamen[wert("zahlung")];
-    const nummer = "DEMO-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + Math.floor(1000 + Math.random() * 9000);
-    const posten = korb.map((p) => `<li>${p.menge} × ${esc(p.name)}${p.variante ? ` (${esc(p.variante)})` : ""}: ${euro(p.preisCent * p.menge)}</li>`).join("");
+       Die Anfrage (Produkte, Mengen, Kontaktdaten) geht verschlüsselt an den Server und wird dort gespeichert.
+       Preise und Angebote erstellt der Vertrieb; der Browser rechnet keine Preise. */
+    const nummer = "DEMO-A-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + Math.floor(1000 + Math.random() * 9000);
+    const modell = modellNamen[wert("modell")];
 
     // Formulardaten werden nicht gespeichert und nicht angezeigt (Datensparsamkeit).
     app.innerHTML = `<div class="bestaetigung">
-        <h2 id="bestaetigung-titel" tabindex="-1">Vielen Dank! Ihre Demo-Bestellung ist eingegangen.</h2>
-        <p><strong>Bestellnummer:</strong> ${nummer}</p>
+        <h2 id="bestaetigung-titel" tabindex="-1">Vielen Dank! Ihre Demo-Anfrage ist eingegangen.</h2>
+        <p><strong>Anfragenummer:</strong> ${nummer}</p>
         <ul class="liste-punkte">${posten}</ul>
-        <p>Versand: ${typ === "keiner" ? "entfällt" : euro(versand)} · <strong>Gesamtsumme: ${euro(gesamt)}</strong> (enthält ${euro(mwstAnteil(gesamt))} MwSt.)</p>
-        <p><strong>Lieferzeit:</strong> ${esc(lieferzeitGesamt(land, art))}</p>
-        <p class="hinweis-box">Demo: Es wurde nichts bezahlt und nichts gesendet. ${wert("zahlung") === "vorkasse"
-          ? "Im Echtbetrieb bekämen Sie jetzt die Bankverbindung für die Überweisung."
-          : `Im Echtbetrieb würden Sie jetzt zu ${esc(zahlung)} weitergeleitet.`} Ihre Eingaben wurden nicht gespeichert, der Warenkorb ist geleert.</p>
-        <p class="textlinks"><a href="${BASIS}index.html">Zur Startseite</a> <a href="${BASIS}shop.html">Weiter einkaufen</a></p>
+        ${uebersichtHtml(korb)}
+        <p><strong>Gewünschtes Modell:</strong> ${esc(modell)}</p>
+        <p>Im Echtbetrieb meldet sich unser Vertrieb innerhalb von [ZEITRAUM] mit einem Angebot.</p>
+        <p class="hinweis-box">Demo: Es wurde nichts gesendet und nichts gespeichert. Es entsteht kein Vertrag. Der Warenkorb ist geleert.</p>
+        <p class="textlinks"><a href="${BASIS}index.html">Zur Startseite</a> <a href="${BASIS}leistungen.html">Unsere Leistungen</a></p>
       </div>`;
     korbLeeren();
     document.querySelectorAll(".fortschritt li").forEach((li, i) => {
@@ -531,7 +471,7 @@ document.querySelectorAll("form.kauf").forEach((form) => {
       if (i === 2) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
     });
     document.getElementById("bestaetigung-titel").focus();
-    ansage("Demo-Bestellung abgeschlossen. Bestellnummer " + nummer + ".");
+    ansage("Demo-Anfrage abgeschlossen. Anfragenummer " + nummer + ".");
   });
 })();
 

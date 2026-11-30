@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Warenkorb – KI-Dienstleistungen (Demo)</title>
-  <meta name="description" content="Demo-Warenkorb mit allen Kosten auf einen Blick.">
+  <title>Warenkorb – BESSCharger GmbH (Demo)</title>
+  <meta name="description" content="Demo-Warenkorb: Ladesäulen für Ihre unverbindliche Anfrage.">
   <meta name="robots" content="noindex">
   <link rel="icon" href="img/favicon.ico" sizes="any">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
@@ -26,17 +26,18 @@
 
   <header class="kopf">
     <div class="wrap kopf-innen">
-      <a class="logo" href="index.html" aria-label="KI-Dienstleistungen, zur Startseite">
+      <a class="logo" href="index.html" aria-label="BESSCharger GmbH, zur Startseite">
         <img class="logo-zeichen" src="img/logo.svg" alt="" width="40" height="40">
-        <span class="logo-text"><span class="akzent">KI</span>-Dienstleistungen</span>
+        <span class="logo-text"><span class="akzent">BESS</span>Charger</span>
       </a>
 
       <nav class="hauptnav" id="hauptnav" aria-label="Hauptnavigation">
         <ul>
-          <li><a href="shop.html">Shop</a></li>
-          <li><a href="produkte/schulung-tagessatz.html">Schulung</a></li>
-          <li><a href="shop.html#ki-rechner">KI-Rechner</a></li>
-          <li><a href="shop.html#merchandise">Merchandise</a></li>
+          <li><a href="branchen.html">Branchen</a></li>
+          <li><a href="leistungen.html">Leistungen</a></li>
+          <li><a href="shop.html">Produkte</a></li>
+          <li><a href="ueber-uns.html">Über uns</a></li>
+          <li><a href="karriere.html">Karriere</a></li>
           <li><a href="faq.html">FAQ</a></li>
           <li><a href="kontakt.html">Kontakt</a></li>
         </ul>
@@ -45,7 +46,7 @@
       <a class="korb-link" href="warenkorb.html">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>
         <span class="korb-text">Warenkorb</span>
-        <span class="korb-zahl"><span data-korb-zahl>0</span><span class="sr-only"> Artikel</span></span>
+        <span class="korb-zahl"><span data-korb-zahl>0</span><span class="sr-only"> Ladesäulen</span></span>
       </a>
 
       <button class="nav-knopf" type="button" aria-expanded="false" aria-controls="hauptnav">
@@ -61,8 +62,8 @@
     <section class="seitenkopf">
       <div class="wrap">
         <h1>Warenkorb</h1>
-        <p class="lead">Prüfen Sie Ihre Artikel. Alle Kosten sehen Sie hier und in der Kasse.</p>
-        <nav class="fortschritt" aria-label="Bestellschritte"><ol><li aria-current="step">Warenkorb</li><li>Kasse</li><li>Bestätigung</li></ol></nav>
+        <p class="lead">Stellen Sie Ihre Anfrage zusammen. Preis und Lieferzeit erhalten Sie mit dem Angebot.</p>
+        <nav class="fortschritt" aria-label="Schritte der Anfrage"><ol><li aria-current="step">Warenkorb</li><li>Anfrage</li><li>Bestätigung</li></ol></nav>
       </div>
     </section>
     <div class="abschnitt sek-weiss">
@@ -70,29 +71,14 @@
         <div id="korb-app">
           <noscript><p class="hinweis-box">Der Warenkorb braucht JavaScript. Bitte aktivieren Sie JavaScript.</p></noscript>
         </div>
-        
-        <div class="info-kacheln">
-          <section class="info-kachel" aria-labelledby="ik-zahlung">
-            <h2 id="ik-zahlung">Zahlung</h2>
-            <p>PayPal, Klarna, Amazon Pay oder Vorkasse. Keine Zusatzkosten. Demo: ohne Funktion.</p>
-            <a href="faq.html#zahlung">Mehr zur Zahlung</a>
-          </section>
-          <section class="info-kachel" aria-labelledby="ik-lieferung">
-            <h2 id="ik-lieferung">Lieferung</h2>
-            <p>Nach Deutschland und in die EU. Merchandise: 3–5 Werktage (Deutschland). KI-Rechner: auf Anfrage.</p>
-            <a href="faq.html#lieferzeit">Mehr zur Lieferzeit</a>
-          </section>
-          <section class="info-kachel" aria-labelledby="ik-versand">
-            <h2 id="ik-versand">Versandkosten</h2>
-            <p>Ab 4,90&nbsp;€ (Deutschland). KI-Rechner per Spedition ab 29,00&nbsp;€. Schulung ohne Versand.</p>
-            <a href="faq.html#versand">Alle Versandkosten</a>
-          </section>
-          <section class="info-kachel" aria-labelledby="ik-widerruf">
-            <h2 id="ik-widerruf">Rückgabe</h2>
-            <p>Sie können 14 Tage lang widerrufen.</p>
-            <a href="widerruf.html">Widerrufsbelehrung</a>
-          </section>
-        </div>
+        <div style="margin-top:2.5rem">
+        <div class="info-kacheln" style="margin-top:0">
+          <section class="info-kachel" aria-labelledby="ik-preis"><h2 id="ik-preis">Preis auf Anfrage</h2><p>Jeder Standort ist anders. Sie erhalten ein individuelles Angebot.</p><a href="faq.html#angebot">So läuft es ab</a></section>
+          <section class="info-kachel" aria-labelledby="ik-anfrage"><h2 id="ik-anfrage">Unverbindlich</h2><p>Der Warenkorb ist Ihre Anfrage. Kein Kauf, keine Zahlung.</p><a href="faq.html#angebot">Fragen zur Anfrage</a></section>
+          <section class="info-kachel" aria-labelledby="ik-lieferung"><h2 id="ik-lieferung">Lieferzeit auf Anfrage</h2><p>Liefer- und Bauzeit nennen wir im Angebot.</p><a href="faq.html#lieferung">Lieferung und Zahlung</a></section>
+          <section class="info-kachel" aria-labelledby="ik-b2b"><h2 id="ik-b2b">Nur für Unternehmen</h2><p>Unser Angebot richtet sich an Gewerbe, Handel und Hotellerie.</p><a href="branchen.html">Branchen</a></section>
+          <section class="info-kachel" aria-labelledby="ik-service"><h2 id="ik-service">Service dazu</h2><p>Wartung und Instandhaltung auf Wunsch.</p><a href="leistungen.html#service">Service</a></section>
+        </div></div>
       </div>
     </div>
   </main>
@@ -101,11 +87,11 @@
   <footer class="fuss">
     <div class="wrap fuss-innen">
       <div>
-        <a class="logo" href="index.html" aria-label="KI-Dienstleistungen, zur Startseite">
+        <a class="logo" href="index.html" aria-label="BESSCharger GmbH, zur Startseite">
           <img class="logo-zeichen" src="img/logo.svg" alt="" width="40" height="40">
-          <span class="logo-text"><span class="akzent">KI</span>-Dienstleistungen</span>
+          <span class="logo-text"><span class="akzent">BESS</span>Charger</span>
         </a>
-        <p class="fuss-leitsatz">Sie haben die Aufgabe, wir bringen die KI.</p>
+        <p class="fuss-leitsatz">Laden, wo Ihre Kunden verweilen.</p>
       </div>
 
       <nav aria-label="Rechtliches und Hilfe">
@@ -113,21 +99,21 @@
           <li><a href="impressum.html">Impressum</a></li>
           <li><a href="datenschutz.html">Datenschutz</a></li>
           <li><a href="agb.html">AGB</a></li>
-          <li><a href="widerruf.html">Widerruf</a></li>
-          <li><a href="faq.html#versand">Versand und Zahlung</a></li>
+          <li><a href="widerruf.html">Hinweis Widerruf</a></li>
           <li><a href="faq.html">FAQ</a></li>
+          <li><a href="karriere.html">Karriere</a></li>
           <li><a href="kontakt.html">Kontakt</a></li>
         </ul>
       </nav>
 
       <div>
-        <p class="fuss-titel">Zahlungsarten (Demo, ohne Funktion)</p>
-        <ul class="zahlarten" aria-label="Zahlungsarten (Demo, ohne Funktion)"><li>PayPal</li><li>Klarna</li><li>Amazon Pay</li><li>Vorkasse</li></ul>
+        <p class="fuss-titel">Nur für Unternehmen</p>
+        <p class="fuss-leitsatz">Preise auf Anfrage. Bilder teilweise KI-generiert.</p>
       </div>
 
       <p class="fuss-hinweis">
-        Demo-Entwurf, rechtlich prüfen lassen. Alle Preise inkl.&nbsp;MwSt. zzgl. Versand.<br>
-        Anbieter: [NAME], [ADRESSE], [TELEFON], [E-MAIL]
+        Demo-Entwurf, rechtlich prüfen lassen. Angebot nur für Unternehmen.<br>
+        Anbieter: BESSCharger GmbH, [ADRESSE], Würzburg, [TELEFON], [E-MAIL]
       </p>
     </div>
   </footer>

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Shop – KI-Dienstleistungen (Demo)</title>
-  <meta name="description" content="Demo-Shop: KI-Schulung, KI-Rechner für lokale KI und Merchandise mit Logo.">
+  <title>Produkte – BESSCharger GmbH (Demo)</title>
+  <meta name="description" content="DC-Ladesäulen mit und ohne Batteriespeicher für Handel, Fitness und Hotellerie. Preis auf Anfrage.">
   <meta name="robots" content="noindex">
   <link rel="icon" href="img/favicon.ico" sizes="any">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
@@ -26,17 +26,18 @@
 
   <header class="kopf">
     <div class="wrap kopf-innen">
-      <a class="logo" href="index.html" aria-label="KI-Dienstleistungen, zur Startseite">
+      <a class="logo" href="index.html" aria-label="BESSCharger GmbH, zur Startseite">
         <img class="logo-zeichen" src="img/logo.svg" alt="" width="40" height="40">
-        <span class="logo-text"><span class="akzent">KI</span>-Dienstleistungen</span>
+        <span class="logo-text"><span class="akzent">BESS</span>Charger</span>
       </a>
 
       <nav class="hauptnav" id="hauptnav" aria-label="Hauptnavigation">
         <ul>
-          <li><a href="shop.html">Shop</a></li>
-          <li><a href="produkte/schulung-tagessatz.html">Schulung</a></li>
-          <li><a href="shop.html#ki-rechner">KI-Rechner</a></li>
-          <li><a href="shop.html#merchandise">Merchandise</a></li>
+          <li><a href="branchen.html">Branchen</a></li>
+          <li><a href="leistungen.html">Leistungen</a></li>
+          <li><a href="shop.html">Produkte</a></li>
+          <li><a href="ueber-uns.html">Über uns</a></li>
+          <li><a href="karriere.html">Karriere</a></li>
           <li><a href="faq.html">FAQ</a></li>
           <li><a href="kontakt.html">Kontakt</a></li>
         </ul>
@@ -45,7 +46,7 @@
       <a class="korb-link" href="warenkorb.html">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>
         <span class="korb-text">Warenkorb</span>
-        <span class="korb-zahl"><span data-korb-zahl>0</span><span class="sr-only"> Artikel</span></span>
+        <span class="korb-zahl"><span data-korb-zahl>0</span><span class="sr-only"> Ladesäulen</span></span>
       </a>
 
       <button class="nav-knopf" type="button" aria-expanded="false" aria-controls="hauptnav">
@@ -60,102 +61,94 @@
 
     <section class="seitenkopf">
       <div class="wrap">
-        <nav class="brotkrumen" aria-label="Seitenpfad"><ol><li><a href="index.html">Startseite</a></li><li aria-current="page">Shop</li></ol></nav>
-        <h1>Shop</h1>
-        <p class="lead">Schulung, KI-Rechner und Merchandise. Alle Preise inkl. MwSt.</p>
-        <nav class="kategorie-nav" aria-label="Bereiche im Shop"><ul><li><a href="#schulung">Schulung</a></li><li><a href="#ki-rechner">KI-Rechner</a></li><li><a href="#merchandise">Merchandise</a></li></ul></nav>
+        <nav class="brotkrumen" aria-label="Seitenpfad"><ol><li><a href="index.html">Startseite</a></li><li aria-current="page">Produkte</li></ol></nav>
+        <h1>Produkte</h1>
+        <p class="lead">DC-Ladesäulen mit und ohne Batteriespeicher. Preis auf Anfrage, unverbindlich.</p>
+        <nav class="kategorie-nav" aria-label="Produktgruppen"><ul><li><a href="#mit-speicher">Mit Batteriespeicher</a></li><li><a href="#ohne-speicher">Ohne Speicher</a></li></ul></nav>
       </div>
     </section>
     <div class="abschnitt sek-weiss">
       <div class="wrap">
-        <p class="hinweis-box">Demo: Alle Produkte sind Beispiele. Bestellungen sind nicht echt, es wird nichts bezahlt. <a href="faq.html#versand">Versandkosten und Lieferzeiten</a></p>
+        <section aria-labelledby="blick-titel">
+          <h2 id="blick-titel" class="sr-only">Auf einen Blick</h2>
+        <div class="info-kacheln" style="margin-top:0">
+          <section class="info-kachel" aria-labelledby="ik-preis"><h2 id="ik-preis">Preis auf Anfrage</h2><p>Jeder Standort ist anders. Sie erhalten ein individuelles Angebot.</p><a href="faq.html#angebot">So läuft es ab</a></section>
+          <section class="info-kachel" aria-labelledby="ik-anfrage"><h2 id="ik-anfrage">Unverbindlich</h2><p>Der Warenkorb ist Ihre Anfrage. Kein Kauf, keine Zahlung.</p><a href="faq.html#angebot">Fragen zur Anfrage</a></section>
+          <section class="info-kachel" aria-labelledby="ik-lieferung"><h2 id="ik-lieferung">Lieferzeit auf Anfrage</h2><p>Liefer- und Bauzeit nennen wir im Angebot.</p><a href="faq.html#lieferung">Lieferung und Zahlung</a></section>
+          <section class="info-kachel" aria-labelledby="ik-b2b"><h2 id="ik-b2b">Nur für Unternehmen</h2><p>Unser Angebot richtet sich an Gewerbe, Handel und Hotellerie.</p><a href="branchen.html">Branchen</a></section>
+          <section class="info-kachel" aria-labelledby="ik-service"><h2 id="ik-service">Service dazu</h2><p>Wartung und Instandhaltung auf Wunsch.</p><a href="leistungen.html#service">Service</a></section>
+        </div>
+        </section>
+        <p class="hinweis-box" style="margin-top:2rem">Demo: Alle Produkte sind Beispiele. Der Warenkorb ist eine unverbindliche Anfrage, es wird nichts gesendet.</p>
         <div style="margin-top:2rem">
-        <section class="kategorie" id="schulung" aria-labelledby="schulung-titel">
-          <h2 id="schulung-titel">Schulung</h2>
-          <p>Lernen Sie, KI sicher und sinnvoll einzusetzen.</p>
+        <section class="kategorie" id="mit-speicher" aria-labelledby="mit-speicher-titel">
+          <h2 id="mit-speicher-titel">Mit Batteriespeicher</h2>
+          <p>Schnellladen am Niederspannungsnetz: Der Speicher puffert die Spitzen.</p>
           <div class="produkt-raster">
             <article class="produkt-karte">
-              <img src="img/produkte/schulung.svg" alt="" width="400" height="400" loading="lazy">
+              <picture><source type="image/webp" srcset="img/fotos/ladesaeule-60kwh-800.webp 800w, img/fotos/ladesaeule-60kwh-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/ladesaeule-60kwh-1200.jpg" alt="" width="1200" height="670" loading="lazy" decoding="async"></picture>
               <div class="produkt-karte-text">
-                <h3><a href="produkte/schulung-tagessatz.html">KI-Schulung – Tagessatz</a></h3>
-                <p class="karte-kurz">Online oder vor Ort. Inhalte nach Absprache.</p>
-                <p class="karte-preis">999,00&nbsp;€</p>
-                <p class="preis-zusatz">pro Tag, inkl. MwSt., kein Versand</p>
+                <h3><a href="produkte/dc-ladesaeule-100-kw-speicher.html">DC-Ladesäule 100 kW mit 60-kWh-Speicher</a></h3>
+                <p class="karte-kurz">Bis 100 kW · 1 Ladepunkt · 60 kWh Speicher</p>
+                <p class="karte-preis">Preis auf Anfrage</p>
+                <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
+                <form class="kauf" novalidate data-id="dc-ladesaeule-100-kw-speicher" data-name="DC-Ladesäule 100 kW mit 60-kWh-Speicher" data-art="einzel-speicher" data-bild="img/fotos/ladesaeule-60kwh-800.webp" data-url="produkte/dc-ladesaeule-100-kw-speicher.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: DC-Ladesäule 100 kW mit 60-kWh-Speicher</span></button></form>
+              </div>
+            </article>
+            <article class="produkt-karte">
+              <picture><source type="image/webp" srcset="img/fotos/doppel-ladesaeule-125kwh-800.webp 800w, img/fotos/doppel-ladesaeule-125kwh-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/doppel-ladesaeule-125kwh-1200.jpg" alt="" width="1200" height="670" loading="lazy" decoding="async"></picture>
+              <div class="produkt-karte-text">
+                <h3><a href="produkte/dc-doppel-ladesaeule-100-kw-speicher.html">DC-Doppel-Ladesäule 100 kW mit 125-kWh-Speicher</a></h3>
+                <p class="karte-kurz">Bis 100 kW · 2 Ladepunkte · 125 kWh Speicher</p>
+                <p class="karte-preis">Preis auf Anfrage</p>
+                <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
+                <form class="kauf" novalidate data-id="dc-doppel-ladesaeule-100-kw-speicher" data-name="DC-Doppel-Ladesäule 100 kW mit 125-kWh-Speicher" data-art="doppel-speicher" data-bild="img/fotos/doppel-ladesaeule-125kwh-800.webp" data-url="produkte/dc-doppel-ladesaeule-100-kw-speicher.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: DC-Doppel-Ladesäule 100 kW mit 125-kWh-Speicher</span></button></form>
+              </div>
+            </article>
+            <article class="produkt-karte">
+              <picture><source type="image/webp" srcset="img/fotos/doppel-ladesaeule-125kwh-800.webp 800w, img/fotos/doppel-ladesaeule-125kwh-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/doppel-ladesaeule-125kwh-1200.jpg" alt="" width="1200" height="670" loading="lazy" decoding="async"></picture>
+              <div class="produkt-karte-text">
+                <h3><a href="produkte/dc-doppel-ladesaeule-150-kw-speicher.html">DC-Doppel-Ladesäule 150 kW mit 125-kWh-Speicher</a></h3>
+                <p class="karte-kurz">Bis 150 kW · 2 Ladepunkte · 125 kWh Speicher</p>
+                <p class="karte-preis">Preis auf Anfrage</p>
+                <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
+                <form class="kauf" novalidate data-id="dc-doppel-ladesaeule-150-kw-speicher" data-name="DC-Doppel-Ladesäule 150 kW mit 125-kWh-Speicher" data-art="doppel-speicher" data-bild="img/fotos/doppel-ladesaeule-125kwh-800.webp" data-url="produkte/dc-doppel-ladesaeule-150-kw-speicher.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: DC-Doppel-Ladesäule 150 kW mit 125-kWh-Speicher</span></button></form>
               </div>
             </article>
           </div>
         </section>
-        <section class="kategorie" id="ki-rechner" aria-labelledby="ki-rechner-titel">
-          <h2 id="ki-rechner-titel">KI-Rechner</h2>
-          <p>Rechner für lokale KI. Ihre Daten bleiben bei Ihnen.</p>
+        <section class="kategorie" id="ohne-speicher" aria-labelledby="ohne-speicher-titel">
+          <h2 id="ohne-speicher-titel">Ohne Speicher</h2>
+          <p>Für Standorte mit starkem Netzanschluss.</p>
           <div class="produkt-raster">
             <article class="produkt-karte">
-              <img src="img/produkte/ki-rechner-einstieg.svg" alt="" width="400" height="400" loading="lazy">
+              <picture><source type="image/webp" srcset="img/fotos/ladesaeule-ohne-speicher-800.webp 800w, img/fotos/ladesaeule-ohne-speicher-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/ladesaeule-ohne-speicher-1200.jpg" alt="" width="1200" height="1268" loading="lazy" decoding="async"></picture>
               <div class="produkt-karte-text">
-                <h3><a href="produkte/ki-rechner-einstieg.html">KI-Rechner Einstieg</a></h3>
-                <p class="karte-kurz">16 GB VRAM · 64 GB RAM · Prozessor Klasse 7</p>
-                <p class="karte-preis">2.490,00&nbsp;€</p>
-                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
+                <h3><a href="produkte/dc-ladesaeule-100-kw.html">DC-Ladesäule 100 kW</a></h3>
+                <p class="karte-kurz">Bis 100 kW · 1 Ladepunkt · ohne Speicher</p>
+                <p class="karte-preis">Preis auf Anfrage</p>
+                <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
+                <form class="kauf" novalidate data-id="dc-ladesaeule-100-kw" data-name="DC-Ladesäule 100 kW" data-art="einzel" data-bild="img/fotos/ladesaeule-ohne-speicher-800.webp" data-url="produkte/dc-ladesaeule-100-kw.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: DC-Ladesäule 100 kW</span></button></form>
               </div>
             </article>
             <article class="produkt-karte">
-              <img src="img/produkte/ki-rechner-plus.svg" alt="" width="400" height="400" loading="lazy">
+              <picture><source type="image/webp" srcset="img/fotos/ladesaeule-ohne-speicher-800.webp 800w, img/fotos/ladesaeule-ohne-speicher-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/ladesaeule-ohne-speicher-1200.jpg" alt="" width="1200" height="1268" loading="lazy" decoding="async"></picture>
               <div class="produkt-karte-text">
-                <h3><a href="produkte/ki-rechner-plus.html">KI-Rechner Plus</a></h3>
-                <p class="karte-kurz">24 GB VRAM · 128 GB RAM · Prozessor Klasse 7</p>
-                <p class="karte-preis">3.790,00&nbsp;€</p>
-                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
+                <h3><a href="produkte/dc-doppel-ladesaeule-100-kw.html">DC-Doppel-Ladesäule 100 kW</a></h3>
+                <p class="karte-kurz">Bis 100 kW · 2 Ladepunkte · ohne Speicher</p>
+                <p class="karte-preis">Preis auf Anfrage</p>
+                <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
+                <form class="kauf" novalidate data-id="dc-doppel-ladesaeule-100-kw" data-name="DC-Doppel-Ladesäule 100 kW" data-art="doppel" data-bild="img/fotos/ladesaeule-ohne-speicher-800.webp" data-url="produkte/dc-doppel-ladesaeule-100-kw.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: DC-Doppel-Ladesäule 100 kW</span></button></form>
               </div>
             </article>
             <article class="produkt-karte">
-              <img src="img/produkte/ki-rechner-pro.svg" alt="" width="400" height="400" loading="lazy">
+              <picture><source type="image/webp" srcset="img/fotos/ladesaeule-ohne-speicher-800.webp 800w, img/fotos/ladesaeule-ohne-speicher-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/ladesaeule-ohne-speicher-1200.jpg" alt="" width="1200" height="1268" loading="lazy" decoding="async"></picture>
               <div class="produkt-karte-text">
-                <h3><a href="produkte/ki-rechner-pro.html">KI-Rechner Pro</a></h3>
-                <p class="karte-kurz">48 GB VRAM · 128 GB RAM · Prozessor Klasse 9</p>
-                <p class="karte-preis">6.490,00&nbsp;€</p>
-                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
-              </div>
-            </article>
-          </div>
-        </section>
-        <section class="kategorie" id="merchandise" aria-labelledby="merchandise-titel">
-          <h2 id="merchandise-titel">Merchandise</h2>
-          <p>Kleidung mit unserem Logo.</p>
-          <div class="produkt-raster">
-            <article class="produkt-karte">
-              <img src="img/produkte/t-shirt.svg" alt="" width="400" height="400" loading="lazy">
-              <div class="produkt-karte-text">
-                <h3><a href="produkte/t-shirt-logo.html">T-Shirt mit Logo</a></h3>
-                <p class="karte-kurz">Logo groß · Größen S bis XL</p>
-                <p class="karte-preis">24,90&nbsp;€</p>
-                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
-              </div>
-            </article>
-            <article class="produkt-karte">
-              <img src="img/produkte/muetze.svg" alt="" width="400" height="400" loading="lazy">
-              <div class="produkt-karte-text">
-                <h3><a href="produkte/muetze-logo.html">Mütze mit Logo</a></h3>
-                <p class="karte-kurz">Logo mittel · Einheitsgröße</p>
-                <p class="karte-preis">19,90&nbsp;€</p>
-                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
-              </div>
-            </article>
-            <article class="produkt-karte">
-              <img src="img/produkte/cap.svg" alt="" width="400" height="400" loading="lazy">
-              <div class="produkt-karte-text">
-                <h3><a href="produkte/cap-logo.html">Cap mit Logo</a></h3>
-                <p class="karte-kurz">Logo klein · Einheitsgröße, verstellbar</p>
-                <p class="karte-preis">22,90&nbsp;€</p>
-                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
-              </div>
-            </article>
-            <article class="produkt-karte">
-              <img src="img/produkte/socken.svg" alt="" width="400" height="400" loading="lazy">
-              <div class="produkt-karte-text">
-                <h3><a href="produkte/socken-logo.html">Socken mit Logo</a></h3>
-                <p class="karte-kurz">Logo klein · Größen 35–38 bis 43–46</p>
-                <p class="karte-preis">12,90&nbsp;€</p>
-                <p class="preis-zusatz">inkl. MwSt. zzgl. <a href="faq.html#versand">Versand</a></p>
+                <h3><a href="produkte/dc-doppel-ladesaeule-150-kw.html">DC-Doppel-Ladesäule 150 kW</a></h3>
+                <p class="karte-kurz">Bis 150 kW · 2 Ladepunkte · ohne Speicher</p>
+                <p class="karte-preis">Preis auf Anfrage</p>
+                <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
+                <form class="kauf" novalidate data-id="dc-doppel-ladesaeule-150-kw" data-name="DC-Doppel-Ladesäule 150 kW" data-art="doppel" data-bild="img/fotos/ladesaeule-ohne-speicher-800.webp" data-url="produkte/dc-doppel-ladesaeule-150-kw.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: DC-Doppel-Ladesäule 150 kW</span></button></form>
               </div>
             </article>
           </div>
@@ -169,11 +162,11 @@
   <footer class="fuss">
     <div class="wrap fuss-innen">
       <div>
-        <a class="logo" href="index.html" aria-label="KI-Dienstleistungen, zur Startseite">
+        <a class="logo" href="index.html" aria-label="BESSCharger GmbH, zur Startseite">
           <img class="logo-zeichen" src="img/logo.svg" alt="" width="40" height="40">
-          <span class="logo-text"><span class="akzent">KI</span>-Dienstleistungen</span>
+          <span class="logo-text"><span class="akzent">BESS</span>Charger</span>
         </a>
-        <p class="fuss-leitsatz">Sie haben die Aufgabe, wir bringen die KI.</p>
+        <p class="fuss-leitsatz">Laden, wo Ihre Kunden verweilen.</p>
       </div>
 
       <nav aria-label="Rechtliches und Hilfe">
@@ -181,21 +174,21 @@
           <li><a href="impressum.html">Impressum</a></li>
           <li><a href="datenschutz.html">Datenschutz</a></li>
           <li><a href="agb.html">AGB</a></li>
-          <li><a href="widerruf.html">Widerruf</a></li>
-          <li><a href="faq.html#versand">Versand und Zahlung</a></li>
+          <li><a href="widerruf.html">Hinweis Widerruf</a></li>
           <li><a href="faq.html">FAQ</a></li>
+          <li><a href="karriere.html">Karriere</a></li>
           <li><a href="kontakt.html">Kontakt</a></li>
         </ul>
       </nav>
 
       <div>
-        <p class="fuss-titel">Zahlungsarten (Demo, ohne Funktion)</p>
-        <ul class="zahlarten" aria-label="Zahlungsarten (Demo, ohne Funktion)"><li>PayPal</li><li>Klarna</li><li>Amazon Pay</li><li>Vorkasse</li></ul>
+        <p class="fuss-titel">Nur für Unternehmen</p>
+        <p class="fuss-leitsatz">Preise auf Anfrage. Bilder teilweise KI-generiert.</p>
       </div>
 
       <p class="fuss-hinweis">
-        Demo-Entwurf, rechtlich prüfen lassen. Alle Preise inkl.&nbsp;MwSt. zzgl. Versand.<br>
-        Anbieter: [NAME], [ADRESSE], [TELEFON], [E-MAIL]
+        Demo-Entwurf, rechtlich prüfen lassen. Angebot nur für Unternehmen.<br>
+        Anbieter: BESSCharger GmbH, [ADRESSE], Würzburg, [TELEFON], [E-MAIL]
       </p>
     </div>
   </footer>

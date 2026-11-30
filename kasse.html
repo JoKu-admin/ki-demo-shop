@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kasse – KI-Dienstleistungen (Demo)</title>
-  <meta name="description" content="Demo-Kasse: Gastbestellung ohne echte Zahlung.">
+  <title>Anfrage – BESSCharger GmbH (Demo)</title>
+  <meta name="description" content="Demo: unverbindliche Anfrage für DC-Ladesäulen mit Batteriespeicher.">
   <meta name="robots" content="noindex">
   <link rel="icon" href="img/favicon.ico" sizes="any">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
@@ -26,17 +26,18 @@
 
   <header class="kopf">
     <div class="wrap kopf-innen">
-      <a class="logo" href="index.html" aria-label="KI-Dienstleistungen, zur Startseite">
+      <a class="logo" href="index.html" aria-label="BESSCharger GmbH, zur Startseite">
         <img class="logo-zeichen" src="img/logo.svg" alt="" width="40" height="40">
-        <span class="logo-text"><span class="akzent">KI</span>-Dienstleistungen</span>
+        <span class="logo-text"><span class="akzent">BESS</span>Charger</span>
       </a>
 
       <nav class="hauptnav" id="hauptnav" aria-label="Hauptnavigation">
         <ul>
-          <li><a href="shop.html">Shop</a></li>
-          <li><a href="produkte/schulung-tagessatz.html">Schulung</a></li>
-          <li><a href="shop.html#ki-rechner">KI-Rechner</a></li>
-          <li><a href="shop.html#merchandise">Merchandise</a></li>
+          <li><a href="branchen.html">Branchen</a></li>
+          <li><a href="leistungen.html">Leistungen</a></li>
+          <li><a href="shop.html">Produkte</a></li>
+          <li><a href="ueber-uns.html">Über uns</a></li>
+          <li><a href="karriere.html">Karriere</a></li>
           <li><a href="faq.html">FAQ</a></li>
           <li><a href="kontakt.html">Kontakt</a></li>
         </ul>
@@ -45,7 +46,7 @@
       <a class="korb-link" href="warenkorb.html">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>
         <span class="korb-text">Warenkorb</span>
-        <span class="korb-zahl"><span data-korb-zahl>0</span><span class="sr-only"> Artikel</span></span>
+        <span class="korb-zahl"><span data-korb-zahl>0</span><span class="sr-only"> Ladesäulen</span></span>
       </a>
 
       <button class="nav-knopf" type="button" aria-expanded="false" aria-controls="hauptnav">
@@ -60,16 +61,16 @@
 
     <section class="seitenkopf">
       <div class="wrap">
-        <h1>Kasse</h1>
-        <p class="lead">Als Gast bestellen: Angaben eintragen, Versand und Zahlung wählen, prüfen und bestellen.</p>
-        <nav class="fortschritt" aria-label="Bestellschritte"><ol><li class="erledigt">Warenkorb<span class="sr-only"> (erledigt)</span></li><li aria-current="step">Kasse</li><li>Bestätigung</li></ol></nav>
+        <h1>Anfrage</h1>
+        <p class="lead">Unverbindlich und kostenfrei: Wir melden uns mit einem Angebot für Ihren Standort.</p>
+        <nav class="fortschritt" aria-label="Schritte der Anfrage"><ol><li class="erledigt">Warenkorb<span class="sr-only"> (erledigt)</span></li><li aria-current="step">Anfrage</li><li>Bestätigung</li></ol></nav>
       </div>
     </section>
     <div class="abschnitt sek-weiss">
       <div class="wrap">
         <div id="kasse-app" class="kasse-breit">
-          <noscript><p class="hinweis-box">Die Kasse braucht JavaScript. Bitte aktivieren Sie JavaScript.</p></noscript>
-          <p class="hinweis-box">Sie bestellen als Gast. Ein Kundenkonto ist in Vorbereitung und noch nicht verfügbar.</p>
+          <noscript><p class="hinweis-box">Die Anfrage braucht JavaScript. Bitte aktivieren Sie JavaScript.</p></noscript>
+          <p class="hinweis-box">Nur für Unternehmen. Ein Kundenkonto ist in Vorbereitung und noch nicht verfügbar.</p>
 
           <div id="fehlerliste" class="fehlerliste" tabindex="-1" hidden style="margin-top:1.5rem">
             <h2>Bitte prüfen Sie Ihre Angaben</h2>
@@ -81,89 +82,85 @@
             <p>Alle Felder sind Pflichtfelder, außer sie sind als freiwillig markiert.</p>
 
             <fieldset>
-              <legend>1. Ihre Angaben</legend>
+              <legend>1. Ihr Unternehmen</legend>
+              <div class="feld">
+              <label for="firma">Unternehmen</label>
+              <input id="firma" name="firma" type="text" autocomplete="organization" aria-describedby="firma-fehler">
+              <p class="feld-fehler" id="firma-fehler"></p>
+            </div>
               <div class="zwei-spalten">
                 <div class="feld">
-              <label for="vorname">Vorname</label>
-              <input id="vorname" name="vorname" type="text" autocomplete="given-name" aria-describedby="vorname-fehler">
-              <p class="feld-fehler" id="vorname-fehler"></p>
+              <label for="ansprechperson">Ansprechperson</label>
+              <input id="ansprechperson" name="ansprechperson" type="text" autocomplete="name" aria-describedby="ansprechperson-fehler">
+              <p class="feld-fehler" id="ansprechperson-fehler"></p>
             </div>
                 <div class="feld">
-              <label for="nachname">Nachname</label>
-              <input id="nachname" name="nachname" type="text" autocomplete="family-name" aria-describedby="nachname-fehler">
-              <p class="feld-fehler" id="nachname-fehler"></p>
+              <label for="telefon">Telefon <span class="pflicht">(freiwillig)</span></label>
+              <input id="telefon" name="telefon" type="tel" autocomplete="tel" aria-describedby="telefon-fehler">
+              <p class="feld-fehler" id="telefon-fehler"></p>
             </div>
               </div>
               <div class="feld">
               <label for="email">E-Mail-Adresse</label>
               <input id="email" name="email" type="email" autocomplete="email" aria-describedby="email-fehler email-hilfe">
-              <p class="feld-hilfe" id="email-hilfe">Nur für die Bestellbestätigung.</p><p class="feld-fehler" id="email-fehler"></p>
+              <p class="feld-hilfe" id="email-hilfe">Für Rückfragen und das Angebot.</p><p class="feld-fehler" id="email-fehler"></p>
             </div>
-              <div class="feld">
-              <label for="strasse">Straße und Hausnummer</label>
-              <input id="strasse" name="strasse" type="text" autocomplete="street-address" aria-describedby="strasse-fehler">
-              <p class="feld-fehler" id="strasse-fehler"></p>
-            </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>2. Ihr Standort</legend>
               <div class="zwei-spalten">
-                <div class="feld">
-                  <label for="land">Lieferland</label>
-                  <select id="land" name="land" autocomplete="off" aria-describedby="land-fehler land-hilfe"><option value="">Bitte wählen</option><option value="DE">Deutschland</option><option value="EU-Belgien">Belgien</option><option value="EU-Bulgarien">Bulgarien</option><option value="EU-Dänemark">Dänemark</option><option value="EU-Estland">Estland</option><option value="EU-Finnland">Finnland</option><option value="EU-Frankreich">Frankreich</option><option value="EU-Griechenland">Griechenland</option><option value="EU-Irland">Irland</option><option value="EU-Italien">Italien</option><option value="EU-Kroatien">Kroatien</option><option value="EU-Lettland">Lettland</option><option value="EU-Litauen">Litauen</option><option value="EU-Luxemburg">Luxemburg</option><option value="EU-Malta">Malta</option><option value="EU-Niederlande">Niederlande</option><option value="EU-Österreich">Österreich</option><option value="EU-Polen">Polen</option><option value="EU-Portugal">Portugal</option><option value="EU-Rumänien">Rumänien</option><option value="EU-Schweden">Schweden</option><option value="EU-Slowakei">Slowakei</option><option value="EU-Slowenien">Slowenien</option><option value="EU-Spanien">Spanien</option><option value="EU-Tschechien">Tschechien</option><option value="EU-Ungarn">Ungarn</option><option value="EU-Zypern">Zypern</option></select>
-                  <p class="feld-hilfe" id="land-hilfe">Wir liefern nach Deutschland und in die EU.</p>
-                  <p class="feld-fehler" id="land-fehler"></p>
-                </div>
                 <div class="feld">
               <label for="plz">Postleitzahl</label>
               <input id="plz" name="plz" type="text" autocomplete="postal-code" aria-describedby="plz-fehler">
               <p class="feld-fehler" id="plz-fehler"></p>
             </div>
-              </div>
-              <div class="feld">
+                <div class="feld">
               <label for="ort">Ort</label>
               <input id="ort" name="ort" type="text" autocomplete="address-level2" aria-describedby="ort-fehler">
               <p class="feld-fehler" id="ort-fehler"></p>
             </div>
+              </div>
+              <div class="feld">
+                <label for="branche">Branche</label>
+                <select id="branche" name="branche" aria-describedby="branche-fehler"><option value="">Bitte wählen</option><option>Lebensmitteleinzelhandel</option><option>Einzelhandel</option><option>Fitnessstudio</option><option>Hotel</option><option>Baumarkt</option><option>Sonstiges</option></select>
+                <p class="feld-fehler" id="branche-fehler"></p>
+              </div>
+              <div class="feld">
+              <label for="parkplaetze">Anzahl Parkplätze <span class="pflicht">(freiwillig)</span></label>
+              <input id="parkplaetze" name="parkplaetze" type="number" aria-describedby="parkplaetze-fehler parkplaetze-hilfe">
+              <p class="feld-hilfe" id="parkplaetze-hilfe">Ungefähr reicht.</p><p class="feld-fehler" id="parkplaetze-fehler"></p>
+            </div>
             </fieldset>
 
-            <fieldset id="versand-gruppe" class="wahl-gruppe" aria-describedby="versand-gruppe-fehler">
-              <legend>2. Versandart</legend>
+            <fieldset id="modell-gruppe" class="wahl-gruppe" aria-describedby="modell-gruppe-fehler">
+              <legend>3. Gewünschtes Modell</legend>
               <div class="wahl-liste">
-                <label class="wahl"><input type="radio" name="versand" value="standard" id="versand-standard"><span class="wahl-text"><strong>Standard</strong><small data-versand-info="standard"></small></span></label>
-                <label class="wahl"><input type="radio" name="versand" value="express" id="versand-express"><span class="wahl-text"><strong>Express</strong><small data-versand-info="express"></small></span></label>
+                <label class="wahl"><input type="radio" name="modell" value="epc" id="modell-epc"><span class="wahl-text"><strong>Kaufen, schlüsselfertig (EPC)</strong><small>Wir bauen, Sie besitzen die Anlage. Service auf Wunsch.</small></span></label>
+                <label class="wahl"><input type="radio" name="modell" value="betreiber" id="modell-betreiber"><span class="wahl-text"><strong>Betreibermodell</strong><small>Sie stellen die Fläche, wir investieren und betreiben. Sie erhalten eine Umsatzbeteiligung.</small></span></label>
+                <label class="wahl"><input type="radio" name="modell" value="offen" id="modell-offen"><span class="wahl-text"><strong>Noch offen</strong><small>Wir beraten Sie, welches Modell passt.</small></span></label>
               </div>
-              <p id="versand-rechner" class="hinweis-box" hidden></p>
-              <p class="feld-fehler" id="versand-gruppe-fehler"></p>
-              <p><a href="faq.html#versand">Mehr zu Versand und Lieferzeit</a></p>
+              <p class="feld-fehler" id="modell-gruppe-fehler"></p>
+              <p><a href="leistungen.html">Modelle im Vergleich</a></p>
             </fieldset>
-            <p id="kein-versand" class="hinweis-box" hidden>Versand: entfällt. Für Schulungen wird nichts versendet.</p>
 
-            <fieldset id="zahlung-gruppe" class="wahl-gruppe" aria-describedby="zahlung-gruppe-fehler">
-              <legend>3. Zahlungsart</legend>
-              <p>Keine Zusatzkosten. Demo: Es findet keine Zahlung statt, die Zahlungsarten haben keine Funktion.</p>
-              <div class="wahl-liste">
-                <label class="wahl"><input type="radio" name="zahlung" value="paypal" id="zahlung-paypal"><span class="wahl-text"><strong>PayPal</strong><small>Sie werden nach der Bestellung zu PayPal weitergeleitet.</small></span></label>
-                <label class="wahl"><input type="radio" name="zahlung" value="klarna" id="zahlung-klarna"><span class="wahl-text"><strong>Klarna</strong><small>Rechnung oder Ratenkauf über Klarna.</small></span></label>
-                <label class="wahl"><input type="radio" name="zahlung" value="amazonpay" id="zahlung-amazonpay"><span class="wahl-text"><strong>Amazon Pay</strong><small>Bezahlen mit Ihrem Amazon-Konto.</small></span></label>
-                <label class="wahl"><input type="radio" name="zahlung" value="vorkasse" id="zahlung-vorkasse"><span class="wahl-text"><strong>Vorkasse (Überweisung)</strong><small>Versand nach Zahlungseingang.</small></span></label>
-              </div>
-              <p class="feld-fehler" id="zahlung-gruppe-fehler"></p>
-              <p><a href="faq.html#zahlung">Mehr zur Zahlung</a></p>
-            </fieldset>
+            <div class="feld">
+              <label for="nachricht">Nachricht <span class="pflicht">(freiwillig)</span></label>
+              <textarea id="nachricht" name="nachricht" aria-describedby="nachricht-hilfe"></textarea>
+              <p class="feld-hilfe" id="nachricht-hilfe">Zum Beispiel Öffnungszeiten oder Wünsche. Bitte keine Geschäftsgeheimnisse.</p>
+            </div>
 
             <fieldset>
-              <legend>4. Prüfen und bestellen</legend>
+              <legend>4. Prüfen und absenden</legend>
               <div id="kasse-summe" class="summen" aria-labelledby="summe-titel"></div>
               <div class="check">
-                <input type="checkbox" id="agb" name="agb" aria-describedby="agb-fehler">
-                <label for="agb">Ich habe die <a href="agb.html">AGB</a> gelesen und bin einverstanden. Die <a href="widerruf.html">Widerrufsbelehrung</a> habe ich zur Kenntnis genommen.</label>
+                <input type="checkbox" id="unternehmen" name="unternehmen" aria-describedby="unternehmen-fehler">
+                <label for="unternehmen">Ich frage für ein Unternehmen an (nicht als Verbraucher).</label>
               </div>
-              <p class="feld-fehler" id="agb-fehler"></p>
-              <div class="check" id="schulung-start-feld" hidden>
-                <input type="checkbox" id="schulung-start" name="schulung-start">
-                <label for="schulung-start">Freiwillig: Die Schulung darf schon vor Ende der Widerrufsfrist stattfinden. Mir ist bekannt: Ist die Schulung vollständig erbracht, endet mein Widerrufsrecht.</label>
-              </div>
-              <p>Wie wir Ihre Daten verwenden, steht in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
-              <button class="btn btn-dunkel" type="submit">Zahlungspflichtig bestellen</button>
-              <p class="feld-hilfe">Demo: Es entsteht kein Vertrag, es wird nichts bezahlt und nichts gesendet.</p>
+              <p class="feld-fehler" id="unternehmen-fehler"></p>
+              <p>Wie wir Ihre Daten verwenden, steht in der <a href="datenschutz.html">Datenschutzerklärung</a>. Es gelten unsere <a href="agb.html">AGB</a>.</p>
+              <button class="btn btn-anfrage" type="submit">Demo-Bestellung</button>
+              <p class="feld-hilfe">Unverbindliche Anfrage. Demo: Es entsteht kein Vertrag, es wird nichts gesendet.</p>
             </fieldset>
           </form>
 
@@ -177,11 +174,11 @@
   <footer class="fuss">
     <div class="wrap fuss-innen">
       <div>
-        <a class="logo" href="index.html" aria-label="KI-Dienstleistungen, zur Startseite">
+        <a class="logo" href="index.html" aria-label="BESSCharger GmbH, zur Startseite">
           <img class="logo-zeichen" src="img/logo.svg" alt="" width="40" height="40">
-          <span class="logo-text"><span class="akzent">KI</span>-Dienstleistungen</span>
+          <span class="logo-text"><span class="akzent">BESS</span>Charger</span>
         </a>
-        <p class="fuss-leitsatz">Sie haben die Aufgabe, wir bringen die KI.</p>
+        <p class="fuss-leitsatz">Laden, wo Ihre Kunden verweilen.</p>
       </div>
 
       <nav aria-label="Rechtliches und Hilfe">
@@ -189,21 +186,21 @@
           <li><a href="impressum.html">Impressum</a></li>
           <li><a href="datenschutz.html">Datenschutz</a></li>
           <li><a href="agb.html">AGB</a></li>
-          <li><a href="widerruf.html">Widerruf</a></li>
-          <li><a href="faq.html#versand">Versand und Zahlung</a></li>
+          <li><a href="widerruf.html">Hinweis Widerruf</a></li>
           <li><a href="faq.html">FAQ</a></li>
+          <li><a href="karriere.html">Karriere</a></li>
           <li><a href="kontakt.html">Kontakt</a></li>
         </ul>
       </nav>
 
       <div>
-        <p class="fuss-titel">Zahlungsarten (Demo, ohne Funktion)</p>
-        <ul class="zahlarten" aria-label="Zahlungsarten (Demo, ohne Funktion)"><li>PayPal</li><li>Klarna</li><li>Amazon Pay</li><li>Vorkasse</li></ul>
+        <p class="fuss-titel">Nur für Unternehmen</p>
+        <p class="fuss-leitsatz">Preise auf Anfrage. Bilder teilweise KI-generiert.</p>
       </div>
 
       <p class="fuss-hinweis">
-        Demo-Entwurf, rechtlich prüfen lassen. Alle Preise inkl.&nbsp;MwSt. zzgl. Versand.<br>
-        Anbieter: [NAME], [ADRESSE], [TELEFON], [E-MAIL]
+        Demo-Entwurf, rechtlich prüfen lassen. Angebot nur für Unternehmen.<br>
+        Anbieter: BESSCharger GmbH, [ADRESSE], Würzburg, [TELEFON], [E-MAIL]
       </p>
     </div>
   </footer>
