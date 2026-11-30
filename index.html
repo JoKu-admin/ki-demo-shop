@@ -33,8 +33,7 @@
 
       <nav class="hauptnav" id="hauptnav" aria-label="Hauptnavigation">
         <ul>
-          <li><a href="branchen.html">Branchen</a></li>
-          <li><a href="leistungen.html">Leistungen</a></li>
+          <li><a href="loesungen.html">Lösungen</a></li>
           <li><a href="shop.html">Produkte</a></li>
           <li><a href="ueber-uns.html">Über uns</a></li>
           <li><a href="karriere.html">Karriere</a></li>
@@ -65,21 +64,17 @@
         <div class="hero-text">
           <p class="eyebrow">DC-Ladesäulen mit Batteriespeicher</p>
           <h1 id="hero-titel">Laden, wo Ihre Kunden <span class="akzent">verweilen.</span></h1>
-          <p class="lead">Wir bauen Schnellladesäulen mit Speicher am Niederspannungsnetz. Schlüsselfertig oder im Betreibermodell ohne Investition.</p>
+          <p class="lead">Wir bauen Schnellladesäulen mit Speicher. Schlüsselfertig oder im Betreibermodell ohne Investition.</p>
           <div class="knopfreihe">
-            <a class="btn btn-primaer" href="leistungen.html">Leistungen ansehen</a>
+            <a class="btn btn-primaer" href="loesungen.html">Leistungen ansehen</a>
             <a class="btn btn-zweit" href="kontakt.html">Beratung anfragen</a>
+            <a class="btn btn-zweit" href="shop.html">Produkte kaufen</a>
           </div>
-          <ul class="chips" aria-label="Eckdaten">
-            <li>Niederspannungsnetz</li>
-            <li>Mit Batteriespeicher</li>
-            <li>Würzburg und Umgebung</li>
-          </ul>
         </div>
         <div class="hero-bild">
           <svg class="szene" viewBox="0 0 600 440" role="img" aria-labelledby="sz-titel sz-beschr">
             <title id="sz-titel">So entsteht Ihr Ladepunkt</title>
-            <desc id="sz-beschr">Animierte Abfolge in sechs Schritten: 1. Ihr Standort mit Gebäude und Parkplatz. 2. Gespräch und Handschlag. 3. Wir bauen die Ladesäule. 4. Der Batteriespeicher kommt dazu. 5. Ein Auto fährt vor. 6. Das Auto lädt, Strom fließt durch das Kabel.</desc>
+            <desc id="sz-beschr">Animierte Abfolge in sechs Schritten: 1. Ihr Standort mit Gebäude und Parkplatz. 2. Gespräch und Handschlag. 3. Ein Kran baut die Ladesäule auf. 4. Der volle Batteriespeicher kommt dazu. 5. Ein Auto fährt vor. 6. Das Auto lädt: Strom fließt durch das Kabel, der Akku des Autos wird voll, der Speicher ist danach halb leer.</desc>
             <defs>
               <radialGradient id="sz-glow" cx="50%" cy="50%" r="50%">
                 <stop offset="0" class="st-lime" stop-opacity=".22"/>
@@ -108,9 +103,11 @@
               <path d="M345 296V286M333 300l-6-6M357 300l6-6" stroke="#B7FF4F" stroke-width="3" stroke-linecap="round"/>
             </g>
             <!-- 3: Bau (Kran und Pylonen) -->
-            <g class="sz-bau">
-              <path d="M290 352V108M276 110H420M396 110V196" stroke="#828E82" stroke-width="5" stroke-linecap="round" fill="none"/>
+            <g class="sz-kran">
+              <path d="M290 352V108M276 110H460M396 110V196" stroke="#828E82" stroke-width="5" stroke-linecap="round" fill="none"/>
               <rect x="388" y="196" width="16" height="10" rx="2" fill="#828E82"/>
+            </g>
+            <g class="sz-bau">
               <path d="M318 352L328 322L338 352ZM470 352L480 322L490 352Z" fill="#B7FF4F"/>
             </g>
             <!-- 4: Ladesäule -->
@@ -137,6 +134,10 @@
               <rect x="482" y="322" width="8" height="10" rx="2" fill="#160C28"/>
               <circle cx="506" cy="346" r="12" fill="#160C28" stroke="#828E82" stroke-width="3"/>
               <circle cx="570" cy="346" r="12" fill="#160C28" stroke="#828E82" stroke-width="3"/>
+              <!-- Akku-Anzeige des Autos: füllt sich beim Laden -->
+              <rect x="518" y="262" width="42" height="20" rx="4" fill="#160C28" stroke="#FFFFFF" stroke-width="3"/>
+              <rect x="560" y="267" width="5" height="10" rx="1" fill="#FFFFFF"/>
+              <rect class="sz-auto-ladung" x="522" y="266" width="34" height="12" rx="2" fill="#B7FF4F"/>
             </g>
             <!-- 6: Kabel mit fließendem Strom -->
             <g class="sz-kabel">
@@ -171,21 +172,21 @@
             <p class="marke">EPC</p>
             <h3>Schlüsselfertig bauen</h3>
             <ul class="liste"><li>Planung, Genehmigung, Netzanschluss</li><li>Bau und Inbetriebnahme</li><li>Übergabe an Sie</li></ul>
-            <a class="mehr" href="leistungen.html#epc">Mehr zu EPC<span aria-hidden="true"> →</span></a>
+            <a class="mehr" href="loesungen.html#epc">Mehr zu EPC<span aria-hidden="true"> →</span></a>
           </article>
           <article class="karte" data-reveal>
             <svg class="schritt-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M8 34l12-12 10 6 8-6 18 12-14 12-10-8" fill="none" class="s-lime" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M26 40l6 6M20 34l8 8" class="s-teal" stroke-width="3.5" stroke-linecap="round"/></svg>
             <p class="marke">Betreibermodell</p>
             <h3>Ohne Investition laden</h3>
             <ul class="liste"><li>Sie stellen die Parkfläche</li><li>Wir investieren und betreiben</li><li>Sie erhalten eine Umsatzbeteiligung</li></ul>
-            <a class="mehr" href="leistungen.html#betreibermodell">Mehr zum Betreibermodell<span aria-hidden="true"> →</span></a>
+            <a class="mehr" href="loesungen.html#betreibermodell">Mehr zum Betreibermodell<span aria-hidden="true"> →</span></a>
           </article>
           <article class="karte" data-reveal>
             <svg class="schritt-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M40 10a12 12 0 0 0-11 16L12 43a5 5 0 0 0 7 7l17-17a12 12 0 0 0 16-11l-7 5-7-2-2-7z" fill="none" class="s-lime" stroke-width="3.5" stroke-linejoin="round"/></svg>
             <p class="marke">Service</p>
             <h3>Wartung und Instandhaltung</h3>
             <ul class="liste"><li>Regelmäßige Wartung</li><li>Instandhaltung und Reparatur</li><li>Für EPC-Anlagen buchbar</li></ul>
-            <a class="mehr" href="leistungen.html#service">Mehr zum Service<span aria-hidden="true"> →</span></a>
+            <a class="mehr" href="loesungen.html#service">Mehr zum Service<span aria-hidden="true"> →</span></a>
           </article>
         </div>
       </div>
@@ -201,24 +202,7 @@
         </header>
         <ul class="kacheln-dunkel"><li class="kachel" data-reveal><h3>Lebensmittel­einzelhandel</h3><p>Laden während des Wocheneinkaufs.</p></li><li class="kachel" data-reveal><h3>Einzelhandel</h3><p>Mehr Gründe für einen Besuch.</p></li><li class="kachel" data-reveal><h3>Fitnessstudios</h3><p>Training und Laden in einer Stunde.</p></li><li class="kachel" data-reveal><h3>Hotels</h3><p>Laden über Nacht oder beim Essen.</p></li><li class="kachel" data-reveal><h3>Baumärkte</h3><p>Laden, während die Kunden planen.</p></li>
         </ul>
-        <p style="margin-top:1.5rem"><a class="mehr" href="branchen.html">Alle Branchen<span aria-hidden="true"> →</span></a></p>
-      </div>
-    </section>
-
-    <!-- ========== WARUM SPEICHER ========== -->
-    <section class="abschnitt sek-hell" id="speicher" aria-labelledby="speicher-titel">
-      <div class="wrap inhalt-zwei">
-        <div data-reveal>
-          <p class="eyebrow">Warum Speicher</p>
-          <h2 id="speicher-titel">Schnell laden am normalen Netz</h2>
-          <ul class="liste-punkte">
-            <li>Anschluss am Niederspannungsnetz</li>
-            <li>Der Speicher puffert Leistungsspitzen</li>
-            <li>DC-Schnellladen für Ihre Kunden</li>
-          </ul>
-          <a class="btn btn-dunkel" href="shop.html#mit-speicher">Produkte mit Speicher</a>
-        </div>
-        <div data-reveal><figure class="foto"><picture><source type="image/webp" srcset="img/fotos/doppel-ladesaeule-125kwh-800.webp 800w, img/fotos/doppel-ladesaeule-125kwh-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 50vw"><img src="img/fotos/doppel-ladesaeule-125kwh-1200.jpg" alt="Ladesäule mit großem Speicher-Kabinett mit BESSCharger-Logo, ein weißes Auto lädt" width="1200" height="670" loading="lazy" decoding="async"></picture><figcaption>KI-generierte Visualisierung, Abbildung beispielhaft</figcaption></figure></div>
+        <p style="margin-top:1.5rem"><a class="mehr" href="loesungen.html#branchen">Alle Branchen<span aria-hidden="true"> →</span></a></p>
       </div>
     </section>
 
@@ -227,7 +211,7 @@
       <div class="wrap">
         <header class="abschnitt-kopf" data-reveal>
           <p class="eyebrow">Produkte</p>
-          <h2 id="produkte-titel">Ladesäulen für Ihren Standort</h2>
+          <h2 id="produkte-titel">Schnell laden an Ihrem Standort</h2>
           <p class="unter">Mit oder ohne Speicher. Preis auf Anfrage.</p>
         </header>
         <div class="produkt-raster">
@@ -284,10 +268,7 @@
         <div data-reveal>
           <p class="eyebrow">Regionen</p>
           <h2 id="regionen-titel">Von Würzburg aus für Ihre Region</h2>
-          <ul class="pillen">
-            <li>Würzburg</li><li>Erfurt</li><li>Frankfurt</li><li>Nürnberg</li><li>Stuttgart</li>
-          </ul>
-          <p class="unter">Unser Standort ist Würzburg. Andere Regionen nach Absprache.</p>
+          <p class="unter">Unser Standort ist Würzburg. Wir sind in Erfurt, Frankfurt, Nürnberg und Stuttgart aktiv. Andere Regionen nach Absprache.</p>
           <a class="btn btn-primaer" href="kontakt.html">Standort prüfen lassen</a>
         </div>
         <div class="regionen-bild" data-reveal>
@@ -315,7 +296,6 @@
               <text x="143" y="284">Stuttgart</text>
             </g>
           </svg>
-          <p class="bildhinweis">Schematische Darstellung, nicht maßstabsgetreu.</p>
         </div>
       </div>
     </section>
@@ -351,24 +331,27 @@
       </div>
 
       <nav aria-label="Rechtliches und Hilfe">
-        <ul class="fuss-links">
-          <li><a href="impressum.html">Impressum</a></li>
-          <li><a href="datenschutz.html">Datenschutz</a></li>
-          <li><a href="agb.html">AGB</a></li>
-          <li><a href="widerruf.html">Hinweis Widerruf</a></li>
-          <li><a href="faq.html">FAQ</a></li>
-          <li><a href="karriere.html">Karriere</a></li>
-          <li><a href="kontakt.html">Kontakt</a></li>
-        </ul>
+        <div class="fuss-spalten">
+          <ul class="fuss-liste">
+            <li><a href="karriere.html">Karriere</a></li>
+            <li><a href="kontakt.html">Kontakt</a></li>
+            <li><a href="impressum.html">Impressum</a></li>
+          </ul>
+          <ul class="fuss-liste">
+            <li><a href="faq.html">FAQ</a></li>
+            <li><a href="agb.html">AGB</a></li>
+            <li><a href="datenschutz.html">Datenschutz</a></li>
+            <li><a href="widerruf.html">Hinweis Widerruf</a></li>
+          </ul>
+        </div>
       </nav>
 
       <div>
-        <p class="fuss-titel">Nur für Unternehmen</p>
         <p class="fuss-leitsatz">Preise auf Anfrage. Bilder teilweise KI-generiert.</p>
       </div>
 
       <p class="fuss-hinweis">
-        Demo-Entwurf, rechtlich prüfen lassen. Angebot nur für Unternehmen.<br>
+        Demo-Entwurf, rechtlich prüfen lassen.<br>
         Anbieter: BESSCharger GmbH, [ADRESSE], Würzburg, [TELEFON], [E-MAIL]
       </p>
     </div>

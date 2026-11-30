@@ -460,7 +460,7 @@ function uebersichtHtml(korb) {
         <p><strong>Gewünschtes Modell:</strong> ${esc(modell)}</p>
         <p>Im Echtbetrieb meldet sich unser Vertrieb innerhalb von [ZEITRAUM] mit einem Angebot.</p>
         <p class="hinweis-box">Demo: Es wurde nichts gesendet und nichts gespeichert. Es entsteht kein Vertrag. Der Warenkorb ist geleert.</p>
-        <p class="textlinks"><a href="${BASIS}index.html">Zur Startseite</a> <a href="${BASIS}leistungen.html">Unsere Leistungen</a></p>
+        <p class="textlinks"><a href="${BASIS}index.html">Zur Startseite</a> <a href="${BASIS}loesungen.html">Unsere Leistungen</a></p>
       </div>`;
     korbLeeren();
     document.querySelectorAll(".fortschritt li").forEach((li, i) => {
