@@ -762,3 +762,34 @@ details.faq-ober > .faq-fragen { padding: 0 0 1rem .75rem; border-left: 3px soli
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* Hinweis „Preis auf Anfrage“ bei Menge über 10: Link gut sichtbar */
+#menge-fehler a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Abstands- und Textklassen (ersetzen frühere style-Attribute, damit die
+   Content-Security-Policy ohne 'unsafe-inline' auskommt). !important wirkt wie
+   das frühere style-Attribut: Die Werte gelten wie vorher, egal welche Regel sonst greift. */
+.mt-05  { margin-top: .5rem !important; }
+.mt-075 { margin-top: .75rem !important; }
+.mt-1   { margin-top: 1rem !important; }
+.mt-125 { margin-top: 1.25rem !important; }
+.mt-15  { margin-top: 1.5rem !important; }
+.mt-2   { margin-top: 2rem !important; }
+.mt-25  { margin-top: 2.5rem !important; }
+.mb-06  { margin-bottom: .6rem !important; }
+.mb-15  { margin-bottom: 1.5rem !important; }
+.mb-2   { margin-bottom: 2rem !important; }
+.abstand-hilfe   { margin: 0 0 .75rem !important; }
+.breite-52       { max-width: 52rem !important; }
+.breite-46       { max-width: 46rem !important; }
+.farbe-petrol    { color: var(--petrol) !important; }
+.titel-abschnitt { font-size: clamp(1.6rem, 3.2vw, 2.3rem) !important; font-weight: 800 !important; line-height: 1.15 !important; }
+.titel-leistung  { font-size: clamp(1.4rem, 2.6vw, 1.9rem) !important; font-weight: 800 !important; line-height: 1.15 !important; }
+.titel-team      { font-size: clamp(1.5rem, 3vw, 2.1rem) !important; font-weight: 800 !important; }
+
+/* Daten aus der Datenbank: Hinweis bei Fehlern, nicht verfügbare Produkte, gesperrte Buttons */
+.db-status-leiste { background: var(--hell); padding: 1rem 0; }   /* heller Streifen, damit die dunkle Box auch über dunklen Abschnitten auffällt */
+.db-status { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+.db-status p { margin: 0; flex: 1 1 18rem; }
+.db-nicht-verfuegbar { margin-top: .5rem; font-weight: 700; color: var(--fehler); }
+.btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; box-shadow: none; transform: none; }

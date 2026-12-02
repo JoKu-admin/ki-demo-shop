@@ -1,0 +1,3 @@
+# Dateien in diesem Ordner nie verändern (keine Umwandlung der Zeilenenden).
+# Sonst stimmt die Prüfsumme im integrity-Attribut nicht mehr und der Browser blockiert die Datei.
+* -text

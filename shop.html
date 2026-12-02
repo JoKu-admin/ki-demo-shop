@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://bswdefnrfyxptmvyazvp.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <title>Produkte – BESSCharger GmbH (Demo)</title>
-  <meta name="description" content="DC-Ladesäulen mit und ohne Batteriespeicher für Handel, Fitness und Hotellerie. Preis auf Anfrage.">
+  <meta name="description" content="DC-Ladesäulen mit und ohne Batteriespeicher für Handel, Fitness und Hotellerie. Preise inkl. MwSt.">
   <meta name="robots" content="noindex">
   <link rel="icon" href="img/favicon.ico" sizes="any">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
@@ -12,6 +13,8 @@
   <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
+  <script src="js/supabase-config.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -62,7 +65,7 @@
       <div class="wrap">
         <nav class="brotkrumen" aria-label="Seitenpfad"><ol><li><a href="index.html">Startseite</a></li><li aria-current="page">Produkte</li></ol></nav>
         <h1>Produkte</h1>
-        <p class="lead">DC-Ladesäulen mit und ohne Batteriespeicher. Preis auf Anfrage, unverbindlich.</p>
+        <p class="lead">DC-Ladesäulen mit und ohne Batteriespeicher. Preise inkl. MwSt., unverbindlich anfragen.</p>
         <nav class="kategorie-nav" aria-label="Produktgruppen"><ul><li><a href="#mit-speicher">Mit Batteriespeicher</a></li><li><a href="#ohne-speicher">Ohne Speicher</a></li></ul></nav>
       </div>
     </section>
@@ -72,7 +75,7 @@
           <h2 id="blick-titel" class="sr-only">Auf einen Blick</h2>
         <div class="info-leiste-block">
           <ul class="info-leiste">
-            <li><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 16 16 5h11v11L16 27zM21 11h.01" fill="none" stroke="#3A606E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Preis auf Anfrage</strong>Individuelles Angebot</span></li>
+            <li><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 16 16 5h11v11L16 27zM21 11h.01" fill="none" stroke="#3A606E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Preise inkl. MwSt.</strong>Dienstleistungen im Angebot</span></li>
             <li><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M9 4h14v24H9zM13 10h6M13 15h6M13 20h3" fill="none" stroke="#3A606E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Unverbindlich anfragen</strong>Kein Kauf, keine Zahlung</span></li>
             <li><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 4a12 12 0 1 0 0 24 12 12 0 0 0 0-24zM16 9v7l5 3" fill="none" stroke="#3A606E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Lieferzeit im Angebot</strong>Mit Liefer- und Bauzeit</span></li>
             <li><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M20 4a7 7 0 0 0-6 10L5 23a3 3 0 0 0 4 4l9-9a7 7 0 0 0 10-6l-4 3-4-1-1-4z" fill="none" stroke="#3A606E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Service dazu</strong>Wartung auf Wunsch</span></li>
@@ -81,40 +84,31 @@
           <p class="info-privat">Der Shop richtet sich an Unternehmen. Sie sind Privatperson? <a href="kontakt.html">Schreiben Sie uns.</a></p>
         </div>
         </section>
-        <p class="hinweis-box" style="margin-top:2rem">Demo: Alle Produkte sind Beispiele. Der Warenkorb ist eine unverbindliche Anfrage, es wird nichts gesendet.</p>
-        <div style="margin-top:2rem">
+        <p class="hinweis-box mt-2">Demo: Alle Produkte sind Beispiele. Der Warenkorb ist eine unverbindliche Anfrage, es wird nichts gesendet.</p>
+        <div class="mt-2">
         <section class="kategorie" id="mit-speicher" aria-labelledby="mit-speicher-titel">
           <h2 id="mit-speicher-titel">Mit Batteriespeicher</h2>
           <p>Schnellladen am Niederspannungsnetz: Der Speicher puffert die Spitzen.</p>
           <div class="produkt-raster">
-            <article class="produkt-karte">
+            <article class="produkt-karte" data-db-slug="dc-ladesaeule-150-kw-speicher">
               <picture><source type="image/webp" srcset="img/fotos/ladesaeule-60kwh-800.webp 800w, img/fotos/ladesaeule-60kwh-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/ladesaeule-60kwh-1200.jpg" alt="" width="1200" height="670" loading="lazy" decoding="async"></picture>
               <div class="produkt-karte-text">
-                <h3><a href="produkte/dc-ladesaeule-100-kw-speicher.html">DC-Ladesäule 100 kW mit 60-kWh-Speicher</a></h3>
-                <p class="karte-kurz">Bis 100 kW · 1 Ladepunkt · 60 kWh Speicher</p>
-                <p class="karte-preis">Preis auf Anfrage</p>
+                <h3><a href="produkte/dc-ladesaeule-150-kw-speicher.html" data-db="name">DC-Ladesäule 150 kW mit 60-kWh-Speicher</a></h3>
+                <p class="karte-kurz" data-db="kurz">150 kW · 1 Ladepunkt · 60 kWh Speicher</p>
+                <p class="karte-preis"><span data-db="brutto">71.400,00&nbsp;€</span> <span class="mwst">inkl. MwSt. je Säule · <span data-db="netto">60.000,00&nbsp;€</span> netto</span></p>
                 <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
-                <form class="kauf" novalidate data-id="dc-ladesaeule-100-kw-speicher" data-name="DC-Ladesäule 100 kW mit 60-kWh-Speicher" data-art="einzel-speicher" data-bild="img/fotos/ladesaeule-60kwh-800.webp" data-url="produkte/dc-ladesaeule-100-kw-speicher.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: DC-Ladesäule 100 kW mit 60-kWh-Speicher</span></button></form>
+                <form class="kauf" novalidate data-id="dc-ladesaeule-150-kw-speicher" data-name="DC-Ladesäule 150 kW mit 60-kWh-Speicher" data-art="einzel-speicher" data-bild="img/fotos/ladesaeule-60kwh-800.webp" data-url="produkte/dc-ladesaeule-150-kw-speicher.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: <span data-db="name">DC-Ladesäule 150 kW mit 60-kWh-Speicher</span></span></button></form>
               </div>
             </article>
-            <article class="produkt-karte">
+            
+            <article class="produkt-karte" data-db-slug="dc-doppel-ladesaeule-150-kw-speicher">
               <picture><source type="image/webp" srcset="img/fotos/doppel-ladesaeule-125kwh-800.webp 800w, img/fotos/doppel-ladesaeule-125kwh-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/doppel-ladesaeule-125kwh-1200.jpg" alt="" width="1200" height="670" loading="lazy" decoding="async"></picture>
               <div class="produkt-karte-text">
-                <h3><a href="produkte/dc-doppel-ladesaeule-100-kw-speicher.html">DC-Doppel-Ladesäule 100 kW mit 125-kWh-Speicher</a></h3>
-                <p class="karte-kurz">Bis 100 kW · 2 Ladepunkte · 125 kWh Speicher</p>
-                <p class="karte-preis">Preis auf Anfrage</p>
+                <h3><a href="produkte/dc-doppel-ladesaeule-150-kw-speicher.html" data-db="name">DC-Doppel-Ladesäule 150 kW mit 125-kWh-Speicher</a></h3>
+                <p class="karte-kurz" data-db="kurz">2 × 150 kW (300 kW) · 2 Ladepunkte · 125 kWh Speicher</p>
+                <p class="karte-preis"><span data-db="brutto">142.800,00&nbsp;€</span> <span class="mwst">inkl. MwSt. je Säule · <span data-db="netto">120.000,00&nbsp;€</span> netto</span></p>
                 <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
-                <form class="kauf" novalidate data-id="dc-doppel-ladesaeule-100-kw-speicher" data-name="DC-Doppel-Ladesäule 100 kW mit 125-kWh-Speicher" data-art="doppel-speicher" data-bild="img/fotos/doppel-ladesaeule-125kwh-800.webp" data-url="produkte/dc-doppel-ladesaeule-100-kw-speicher.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: DC-Doppel-Ladesäule 100 kW mit 125-kWh-Speicher</span></button></form>
-              </div>
-            </article>
-            <article class="produkt-karte">
-              <picture><source type="image/webp" srcset="img/fotos/doppel-ladesaeule-125kwh-800.webp 800w, img/fotos/doppel-ladesaeule-125kwh-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/doppel-ladesaeule-125kwh-1200.jpg" alt="" width="1200" height="670" loading="lazy" decoding="async"></picture>
-              <div class="produkt-karte-text">
-                <h3><a href="produkte/dc-doppel-ladesaeule-150-kw-speicher.html">DC-Doppel-Ladesäule 150 kW mit 125-kWh-Speicher</a></h3>
-                <p class="karte-kurz">Bis 150 kW · 2 Ladepunkte · 125 kWh Speicher</p>
-                <p class="karte-preis">Preis auf Anfrage</p>
-                <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
-                <form class="kauf" novalidate data-id="dc-doppel-ladesaeule-150-kw-speicher" data-name="DC-Doppel-Ladesäule 150 kW mit 125-kWh-Speicher" data-art="doppel-speicher" data-bild="img/fotos/doppel-ladesaeule-125kwh-800.webp" data-url="produkte/dc-doppel-ladesaeule-150-kw-speicher.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: DC-Doppel-Ladesäule 150 kW mit 125-kWh-Speicher</span></button></form>
+                <form class="kauf" novalidate data-id="dc-doppel-ladesaeule-150-kw-speicher" data-name="DC-Doppel-Ladesäule 150 kW mit 125-kWh-Speicher" data-art="doppel-speicher" data-bild="img/fotos/doppel-ladesaeule-125kwh-800.webp" data-url="produkte/dc-doppel-ladesaeule-150-kw-speicher.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: <span data-db="name">DC-Doppel-Ladesäule 150 kW mit 125-kWh-Speicher</span></span></button></form>
               </div>
             </article>
           </div>
@@ -123,34 +117,25 @@
           <h2 id="ohne-speicher-titel">Ohne Speicher</h2>
           <p>Für Standorte mit starkem Netzanschluss.</p>
           <div class="produkt-raster">
-            <article class="produkt-karte">
+            <article class="produkt-karte" data-db-slug="dc-ladesaeule-150-kw">
               <picture><source type="image/webp" srcset="img/fotos/ladesaeule-ohne-speicher-800.webp 800w, img/fotos/ladesaeule-ohne-speicher-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/ladesaeule-ohne-speicher-1200.jpg" alt="" width="1200" height="1268" loading="lazy" decoding="async"></picture>
               <div class="produkt-karte-text">
-                <h3><a href="produkte/dc-ladesaeule-100-kw.html">DC-Ladesäule 100 kW</a></h3>
-                <p class="karte-kurz">Bis 100 kW · 1 Ladepunkt · ohne Speicher</p>
-                <p class="karte-preis">Preis auf Anfrage</p>
+                <h3><a href="produkte/dc-ladesaeule-150-kw.html" data-db="name">DC-Ladesäule 150 kW</a></h3>
+                <p class="karte-kurz" data-db="kurz">150 kW · 1 Ladepunkt · ohne Speicher</p>
+                <p class="karte-preis"><span data-db="brutto">35.700,00&nbsp;€</span> <span class="mwst">inkl. MwSt. je Säule · <span data-db="netto">30.000,00&nbsp;€</span> netto</span></p>
                 <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
-                <form class="kauf" novalidate data-id="dc-ladesaeule-100-kw" data-name="DC-Ladesäule 100 kW" data-art="einzel" data-bild="img/fotos/ladesaeule-ohne-speicher-800.webp" data-url="produkte/dc-ladesaeule-100-kw.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: DC-Ladesäule 100 kW</span></button></form>
+                <form class="kauf" novalidate data-id="dc-ladesaeule-150-kw" data-name="DC-Ladesäule 150 kW" data-art="einzel" data-bild="img/fotos/ladesaeule-ohne-speicher-800.webp" data-url="produkte/dc-ladesaeule-150-kw.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: <span data-db="name">DC-Ladesäule 150 kW</span></span></button></form>
               </div>
             </article>
-            <article class="produkt-karte">
+            
+            <article class="produkt-karte" data-db-slug="dc-doppel-ladesaeule-150-kw">
               <picture><source type="image/webp" srcset="img/fotos/ladesaeule-ohne-speicher-800.webp 800w, img/fotos/ladesaeule-ohne-speicher-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/ladesaeule-ohne-speicher-1200.jpg" alt="" width="1200" height="1268" loading="lazy" decoding="async"></picture>
               <div class="produkt-karte-text">
-                <h3><a href="produkte/dc-doppel-ladesaeule-100-kw.html">DC-Doppel-Ladesäule 100 kW</a></h3>
-                <p class="karte-kurz">Bis 100 kW · 2 Ladepunkte · ohne Speicher</p>
-                <p class="karte-preis">Preis auf Anfrage</p>
+                <h3><a href="produkte/dc-doppel-ladesaeule-150-kw.html" data-db="name">DC-Doppel-Ladesäule 150 kW</a></h3>
+                <p class="karte-kurz" data-db="kurz">2 × 150 kW (300 kW) · 2 Ladepunkte · ohne Speicher</p>
+                <p class="karte-preis"><span data-db="brutto">71.400,00&nbsp;€</span> <span class="mwst">inkl. MwSt. je Säule · <span data-db="netto">60.000,00&nbsp;€</span> netto</span></p>
                 <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
-                <form class="kauf" novalidate data-id="dc-doppel-ladesaeule-100-kw" data-name="DC-Doppel-Ladesäule 100 kW" data-art="doppel" data-bild="img/fotos/ladesaeule-ohne-speicher-800.webp" data-url="produkte/dc-doppel-ladesaeule-100-kw.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: DC-Doppel-Ladesäule 100 kW</span></button></form>
-              </div>
-            </article>
-            <article class="produkt-karte">
-              <picture><source type="image/webp" srcset="img/fotos/ladesaeule-ohne-speicher-800.webp 800w, img/fotos/ladesaeule-ohne-speicher-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/ladesaeule-ohne-speicher-1200.jpg" alt="" width="1200" height="1268" loading="lazy" decoding="async"></picture>
-              <div class="produkt-karte-text">
-                <h3><a href="produkte/dc-doppel-ladesaeule-150-kw.html">DC-Doppel-Ladesäule 150 kW</a></h3>
-                <p class="karte-kurz">Bis 150 kW · 2 Ladepunkte · ohne Speicher</p>
-                <p class="karte-preis">Preis auf Anfrage</p>
-                <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
-                <form class="kauf" novalidate data-id="dc-doppel-ladesaeule-150-kw" data-name="DC-Doppel-Ladesäule 150 kW" data-art="doppel" data-bild="img/fotos/ladesaeule-ohne-speicher-800.webp" data-url="produkte/dc-doppel-ladesaeule-150-kw.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: DC-Doppel-Ladesäule 150 kW</span></button></form>
+                <form class="kauf" novalidate data-id="dc-doppel-ladesaeule-150-kw" data-name="DC-Doppel-Ladesäule 150 kW" data-art="doppel" data-bild="img/fotos/ladesaeule-ohne-speicher-800.webp" data-url="produkte/dc-doppel-ladesaeule-150-kw.html"><button class="btn btn-dunkel" type="submit">In den Warenkorb<span class="sr-only">: <span data-db="name">DC-Doppel-Ladesäule 150 kW</span></span></button></form>
               </div>
             </article>
           </div>
@@ -188,7 +173,7 @@
       </nav>
 
       <div>
-        <p class="fuss-leitsatz">Preise auf Anfrage. Bilder teilweise KI-generiert.</p>
+        <p class="fuss-leitsatz">Alle Preise inkl. MwSt. (Demo-Preise). Bilder teilweise KI-generiert.</p>
       </div>
 
       <p class="fuss-hinweis">

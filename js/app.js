@@ -2,9 +2,14 @@
    BESSCharger GmbH – Demo-Website
    1 Merker „JavaScript läuft“   2 Handy-Menü   3 Aktiver Menüpunkt
    4 Einblenden   5 Hilfen (Speicher-Regel, Warenkorb-Speicher)
-   6 Meldungen   7 Warenkorb-Zähler   8 Produktseite und Shop-Kacheln
-   9 Warenkorb-Seite   10 Anfrage (Kasse)   11 Kontaktformular
-   Demo: keine Preise, keine Zahlung, es wird nichts gesendet. Keine Bibliotheken.
+   6 Meldungen   7 Warenkorb-Zähler   7a Produktdaten aus der Datenbank
+   8 Produktseite und Shop-Kacheln   9 Warenkorb-Seite   10 Anfrage (Kasse)
+   11 Kontaktformular   12 Daten laden (Start)
+   Demo: Übungspreise, keine Zahlung, es wird nichts gesendet.
+   Einzige Bibliothek: supabase-js (lokale Datei js/vendor/), nur zum LESEN der
+   Shop-Ansicht v_shop_produkte. Es wird nichts in die Datenbank geschrieben. */
+/* Die Werte im HTML und die Preise unten in Abschnitt 5 sind nur der Rückfall,
+   falls die Datenbank nicht eingerichtet ist.
    ========================================================= */
 "use strict";
 
@@ -96,6 +101,22 @@ function kabinettText(art, n) {
   if (k.k60) teile.push(`${k.k60} × 60 kWh`);
   return teile.join(" + ");
 }
+/* Preise in Euro, NETTO (Demo-Preise, erfunden). Maßgeblich ist die Datenbank (Abschnitt 7a):
+   Sie überschreibt diese Werte beim Laden der Seite. Die Werte hier sind nur der RÜCKFALL,
+   solange die Datenbank nicht eingerichtet ist (Platzhalter in js/supabase-config.js).
+   Preis = Säulenpreis (Einzel-Säule = 1 Ladepunkt, Doppel-Säule = 2 Ladepunkte) + Speicher-Kabinette
+   nach der Speicher-Regel. Brutto und MwSt. werden berechnet, nie gespeichert. */
+const PREISE = { einzel: 30000, doppel: 60000, k60: 30000, k125: 60000, mwst: 19 };
+function preisNetto(art, n) {
+  const k = kabinette(art, n);
+  const saeule = art.startsWith("doppel") ? PREISE.doppel : PREISE.einzel;
+  return n * saeule + k.k125 * PREISE.k125 + k.k60 * PREISE.k60;
+}
+// In Cent rechnen, damit keine Rundungsfehler entstehen; MwSt. auf die Summe gerundet (Antwort M)
+const mwstBetrag = (netto) => Math.round(Math.round(netto * 100) * PREISE.mwst / 100) / 100;
+const preisBrutto = (netto) => (Math.round(netto * 100) + Math.round(mwstBetrag(netto) * 100)) / 100;
+const mwstText = () => `${PREISE.mwst.toLocaleString("de-DE")} %`;
+const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
 const saeulenWort = (n) => (n === 1 ? "Ladesäule" : "Ladesäulen");
 const punkteText = (art, n) => { const z = ladepunkte(art, n); return `${z} ${z === 1 ? "Ladepunkt" : "Ladepunkte"}`; };
 
@@ -173,6 +194,205 @@ function zaehlerAktualisieren(korb) {
 }
 zaehlerAktualisieren(korbLesen());
 
+/* 7a. Produktdaten aus der Datenbank (Supabase, nur lesen) ----------
+   Zustand: "aus"    = Datenbank nicht eingerichtet (Platzhalter) -> Werte aus dem HTML, nichts gesperrt
+            "laedt"  = Anfrage läuft -> Kaufen kurz gesperrt
+            "ok"     = Daten da -> Anzeige aus der Datenbank, nicht gelieferte Produkte sind nicht verfügbar
+            "fehler" = keine Antwort -> Hinweis, Kaufen und Anfrage gesperrt, HTML-Werte bleiben sichtbar */
+const DB = { zustand: "aus", produkte: new Map() };
+const DB_WARTEZEIT_MS = 8000;
+// Die vier Produkte im Shop und ihre Art (wie data-art im HTML)
+const SHOP_ARTEN = {
+  "dc-ladesaeule-150-kw": "einzel",
+  "dc-doppel-ladesaeule-150-kw": "doppel",
+  "dc-ladesaeule-150-kw-speicher": "einzel-speicher",
+  "dc-doppel-ladesaeule-150-kw-speicher": "doppel-speicher"
+};
+const KABINETT_SLUGS = { k60: "speicher-60-kwh", k125: "speicher-125-kwh" };
+const DB_FEHLERTEXT = "Die aktuellen Preise konnten nicht geladen werden. Angezeigt werden die zuletzt bekannten Demo-Preise. Bis die Verbindung wieder steht, sind Warenkorb und Anfrage gesperrt.";
+
+function dbEingerichtet() {
+  const c = window.BC_SUPABASE;
+  return Boolean(c && /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(c.url) && /^sb_publishable_[A-Za-z0-9_-]+$/.test(c.publishableKey));
+}
+const brauchtDaten = () => Boolean(document.querySelector("[data-db-slug], form.kauf, #korb-app, #kasse-form"));
+
+// Grund, warum Kaufen gerade nicht geht (leer = erlaubt)
+function kaufSperre(slug) {
+  if (DB.zustand === "laedt") return "Die aktuellen Preise werden geladen. Bitte einen Moment Geduld.";
+  if (DB.zustand === "fehler") return "Die Preise konnten nicht geladen werden. Warenkorb und Anfrage sind gerade gesperrt.";
+  if (DB.zustand === "ok" && slug && !DB.produkte.has(slug)) return "Dieses Produkt ist derzeit nicht verfügbar.";
+  return "";
+}
+const korbSperre = (korb) => kaufSperre("") || (korb.find((p) => kaufSperre(p.id)) ? "Mindestens ein Produkt im Warenkorb ist derzeit nicht verfügbar. Bitte entfernen Sie es." : "");
+const produktName = (p) => (DB.produkte.get(p.id) || p).name;
+
+// Gesperrte Buttons bleiben per Tastatur erreichbar und erklären den Grund (aria-disabled statt disabled)
+function knopfSperren(knopf, grund, beschreibungId) {
+  if (!knopf) return;
+  if (grund) {
+    knopf.setAttribute("aria-disabled", "true");
+    if (beschreibungId) knopf.setAttribute("aria-describedby", beschreibungId);
+  } else {
+    knopf.removeAttribute("aria-disabled");
+    if (beschreibungId && knopf.getAttribute("aria-describedby") === beschreibungId) knopf.removeAttribute("aria-describedby");
+  }
+}
+
+// Zahlen aus der Datenbank prüfen, bevor sie angezeigt werden
+const zahlOk = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0;
+
+async function dbAbfragen() {
+  const c = window.BC_SUPABASE;
+  // Keine Anmeldung nötig: nichts wird im Browser gespeichert (kein Login, kein Token)
+  const client = window.supabase.createClient(c.url, c.publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+  });
+  const abbruch = new AbortController();
+  const uhr = setTimeout(() => abbruch.abort(), DB_WARTEZEIT_MS);
+  try {
+    const [shop, kab] = await Promise.all([
+      client.from("v_shop_produkte")
+        .select("slug,name,ladeleistung_kw,anzahl_ladepunkte,speicher_kwh,preis_netto,mwst_prozent")
+        .abortSignal(abbruch.signal),
+      // Preise der Speicher-Kabinette (für die Speicher-Regel bei mehreren Säulen)
+      client.from("produkt").select("slug,produkt_preis(preis_netto)")
+        .in("slug", Object.values(KABINETT_SLUGS)).abortSignal(abbruch.signal)
+    ]);
+    if (shop.error) throw shop.error;
+    if (kab.error) throw kab.error;
+    return { zeilen: shop.data || [], kabinette: kab.data || [] };
+  } finally {
+    clearTimeout(uhr);
+  }
+}
+
+// Antwort übernehmen: nur gültige Zeilen der vier Shop-Produkte, Preise für die Speicher-Regel ableiten
+function dbUebernehmen({ zeilen, kabinette: kab }) {
+  const z = new Map();
+  zeilen.forEach((r) => {
+    if (r && SHOP_ARTEN[r.slug] && typeof r.name === "string" && zahlOk(r.preis_netto)) z.set(r.slug, r);
+  });
+  const mwst = zeilen.map((r) => r.mwst_prozent).find(zahlOk);
+  if (mwst === undefined) throw new Error("Kein gültiger Steuersatz");
+
+  const kabPreis = (slug) => {
+    const r = kab.find((x) => x.slug === slug);
+    const p = r && Array.isArray(r.produkt_preis) && r.produkt_preis[0];
+    return p && zahlOk(p.preis_netto) ? p.preis_netto : null;
+  };
+  const k60 = kabPreis(KABINETT_SLUGS.k60), k125 = kabPreis(KABINETT_SLUGS.k125);
+  const preis = (slug) => (z.get(slug) ? z.get(slug).preis_netto : null);
+  // Säulenpreis: direkt, sonst aus der Kombination minus Kabinett (Stückliste: 1 Säule + 1 Kabinett)
+  const einzel = preis("dc-ladesaeule-150-kw") ?? (preis("dc-ladesaeule-150-kw-speicher") !== null && k60 !== null ? preis("dc-ladesaeule-150-kw-speicher") - k60 : null);
+  const doppel = preis("dc-doppel-ladesaeule-150-kw") ?? (preis("dc-doppel-ladesaeule-150-kw-speicher") !== null && k125 !== null ? preis("dc-doppel-ladesaeule-150-kw-speicher") - k125 : null);
+  const bedarf = { einzel: [einzel], doppel: [doppel], "einzel-speicher": [einzel, k60], "doppel-speicher": [doppel, k125] };
+
+  DB.produkte = new Map();
+  z.forEach((r, slug) => {
+    // Nur anbieten, wenn alle Preise für die Rechnung bekannt sind
+    if (bedarf[SHOP_ARTEN[slug]].every((x) => x !== null && x >= 0)) DB.produkte.set(slug, r);
+  });
+  PREISE.mwst = mwst;
+  if (einzel !== null) PREISE.einzel = einzel;
+  if (doppel !== null) PREISE.doppel = doppel;
+  if (k60 !== null) PREISE.k60 = k60;
+  if (k125 !== null) PREISE.k125 = k125;
+}
+
+// Kurztext und Technik aus den Daten bilden
+function ladeleistungText(r) {
+  const lp = r.anzahl_ladepunkte, kw = r.ladeleistung_kw;
+  return lp > 1 ? `${kw} kW je Ladepunkt (${lp} × ${kw} kW = ${lp * kw} kW gesamt)` : `${kw} kW je Ladepunkt`;
+}
+function speicherText(r) {
+  const art = SHOP_ARTEN[r.slug];
+  if (!r.speicher_kwh) return "ohne";
+  return art === "einzel-speicher" ? `${r.speicher_kwh} kWh je Säule (2 Säulen teilen sich 125 kWh)` : `${r.speicher_kwh} kWh je Doppel-Ladesäule`;
+}
+function kurzText(r) {
+  const lp = r.anzahl_ladepunkte, kw = r.ladeleistung_kw;
+  const leistung = lp > 1 ? `${lp} × ${kw} kW (${lp * kw} kW)` : `${kw} kW`;
+  const punkte = `${lp} ${lp === 1 ? "Ladepunkt" : "Ladepunkte"}`;
+  return `${leistung} · ${punkte} · ${r.speicher_kwh ? r.speicher_kwh + " kWh Speicher" : "ohne Speicher"}`;
+}
+
+// Markierte Stellen (data-db-slug + data-db) mit den Daten füllen; ohne Daten bleibt der HTML-Wert
+function produkteAnzeigen() {
+  if (DB.zustand !== "ok") return;
+  document.querySelectorAll("[data-db-slug]").forEach((box) => {
+    const r = DB.produkte.get(box.dataset.dbSlug);
+    if (!r) return;
+    const felder = [box, ...box.querySelectorAll("[data-db]")].filter((el) => el.dataset.db);
+    felder.forEach((el) => {
+      const netto = r.preis_netto;
+      const wert = {
+        name: r.name,
+        brutto: euro.format(preisBrutto(netto)),
+        netto: euro.format(netto),
+        kurz: kurzText(r),
+        ladeleistung: ladeleistungText(r),
+        ladepunkte: String(r.anzahl_ladepunkte),
+        speicher: speicherText(r)
+      }[el.dataset.db];
+      if (wert !== undefined) el.textContent = wert;
+    });
+    box.querySelectorAll("form.kauf").forEach((f) => { f.dataset.name = r.name; });
+  });
+}
+
+// Hinweis oben im Inhalt: sichtbar, mit Knopf „Erneut laden“; angesagt über #meldung
+function statusZeigen() {
+  const alt = document.getElementById("db-status-wrap");
+  if (DB.zustand === "laedt") return;                 // während „Erneut laden“ bleibt der Hinweis stehen
+  if (DB.zustand !== "fehler") { if (alt) alt.remove(); return; }
+  if (alt) return;
+  const main = document.getElementById("inhalt");
+  if (!main) return;
+  const wrap = document.createElement("div");
+  wrap.className = "db-status-leiste";
+  wrap.id = "db-status-wrap";
+  wrap.innerHTML = `<div class="wrap"><div class="hinweis-box db-status" id="db-status">
+      <p id="db-status-text">${esc(DB_FEHLERTEXT)}</p>
+      <button type="button" class="btn btn-primaer" id="db-neu">Erneut laden</button>
+    </div></div>`;
+  main.prepend(wrap);
+  wrap.querySelector("#db-neu").addEventListener("click", () => datenLaden(true));
+}
+
+function datenGeaendert() {
+  produkteAnzeigen();
+  statusZeigen();
+  document.dispatchEvent(new CustomEvent("bc:daten"));
+}
+
+async function datenLaden(erneut) {
+  if (!brauchtDaten() || !dbEingerichtet()) return;   // nicht eingerichtet: HTML-Werte, nichts gesperrt
+  if (DB.zustand === "laedt") return;
+  const fokusImHinweis = Boolean(erneut && document.activeElement && document.activeElement.id === "db-neu");
+  const knopf = document.getElementById("db-neu");
+  if (knopf) { knopf.setAttribute("aria-disabled", "true"); knopf.textContent = "Wird geladen …"; }
+  DB.zustand = "laedt";
+  datenGeaendert();
+  try {
+    if (!window.supabase || typeof window.supabase.createClient !== "function") throw new Error("supabase-js nicht geladen");
+    dbUebernehmen(await dbAbfragen());
+    DB.zustand = "ok";
+  } catch (e) {
+    DB.zustand = "fehler";
+  }
+  datenGeaendert();
+  if (DB.zustand === "fehler") {
+    const k = document.getElementById("db-neu");
+    if (k) { k.removeAttribute("aria-disabled"); k.textContent = "Erneut laden"; if (fokusImHinweis) k.focus(); }
+    ansage(DB_FEHLERTEXT);
+  } else if (erneut) {
+    const h1 = document.querySelector("h1");
+    if (h1) { h1.setAttribute("tabindex", "-1"); h1.focus(); }
+    melde("Die aktuellen Preise sind geladen. Warenkorb und Anfrage sind wieder möglich.");
+  }
+}
+
 /* Hilfen für Formularfehler (Text am Feld + aria-invalid) */
 function fehlerSetzen(el, text) {
   const ziel = document.getElementById(el.id + "-fehler");
@@ -185,6 +405,9 @@ function fehlerLoeschen(el) {
   el.removeAttribute("aria-invalid");
   if (ziel) ziel.textContent = "";
 }
+/* Mehr als MAX_MENGE: Hinweis „Preis auf Anfrage“ mit Verweis auf die Kontaktdaten (Antworten L und R8) */
+const mengeHinweisText = () => `Mehr als ${MAX_MENGE} je Position: Preis auf Anfrage.`;
+const mengeHinweisHtml = () => `${mengeHinweisText()} <a href="${BASIS}kontakt.html">Bitte nehmen Sie Kontakt auf</a> ([TELEFON], [E-MAIL]).`;
 function mengeBegrenzen(input) {
   let n = parseInt(input.value, 10);
   if (Number.isNaN(n) || n < 1) n = 1;
@@ -211,12 +434,33 @@ function speicherGrafik(art, n) {
 }
 
 /* 8. Produktseite und Shop-Kacheln: „In den Warenkorb“ ------ */
-document.querySelectorAll("form.kauf").forEach((form) => {
+document.querySelectorAll("form.kauf").forEach((form, formNr) => {
   const d = form.dataset;
+  const knopf = form.querySelector('button[type="submit"]');
+  const nvId = `nicht-verfuegbar-${formNr}`;
   const input = form.querySelector(".menge input");
+
+  // Sperre nach dem Stand der Datenbank (laden, Fehler, nicht verfügbar)
+  function sperreAktualisieren() {
+    const grund = kaufSperre(d.id);
+    const nichtVerfuegbar = DB.zustand === "ok" && !DB.produkte.has(d.id);
+    let hinweis = document.getElementById(nvId);
+    if (nichtVerfuegbar && !hinweis) {
+      hinweis = document.createElement("p");
+      hinweis.className = "db-nicht-verfuegbar";
+      hinweis.id = nvId;
+      hinweis.textContent = "Derzeit nicht verfügbar.";
+      form.after(hinweis);
+    } else if (!nichtVerfuegbar && hinweis) {
+      hinweis.remove();
+    }
+    knopfSperren(knopf, grund, nichtVerfuegbar ? nvId : (DB.zustand === "fehler" ? "db-status-text" : ""));
+  }
+  document.addEventListener("bc:daten", () => { sperreAktualisieren(); anzeigen(); });
   const mengeHinweis = form.querySelector("#menge-fehler");
   const anzeigeText = document.getElementById("speicher-text");
   const anzeigeGrafik = document.getElementById("speicher-grafik");
+  const anzeigePreis = document.getElementById("preis-summe");
 
   function anzeigen() {
     if (!input || !anzeigeText) return;
@@ -226,6 +470,10 @@ document.querySelectorAll("form.kauf").forEach((form) => {
       ? `${n} ${saeulenWort(n)} · ${punkteText(d.art, n)} · Speicher ${kwh} kWh (${kabinettText(d.art, n)})`
       : `${n} ${saeulenWort(n)} · ${punkteText(d.art, n)} · ohne Speicher`;
     anzeigeGrafik.innerHTML = speicherGrafik(d.art, n);
+    if (anzeigePreis) {
+      const netto = preisNetto(d.art, n);
+      anzeigePreis.textContent = `Gesamt: ${euro.format(preisBrutto(netto))} inkl. MwSt. (${euro.format(netto)} netto)`;
+    }
   }
 
   if (input) {
@@ -233,7 +481,7 @@ document.querySelectorAll("form.kauf").forEach((form) => {
     input.addEventListener("input", () => {
       if (parseInt(input.value, 10) > MAX_MENGE) {
         input.value = MAX_MENGE;
-        mengeHinweis.textContent = `Höchstens ${MAX_MENGE} Ladesäulen je Anfrage.`;
+        mengeHinweis.innerHTML = mengeHinweisHtml();
       } else {
         mengeHinweis.textContent = "";
       }
@@ -244,15 +492,17 @@ document.querySelectorAll("form.kauf").forEach((form) => {
       const vorher = parseInt(input.value, 10) || 1;
       const neu = vorher + Number(b.dataset.schritt);
       input.value = Math.min(MAX_MENGE, Math.max(1, neu));
-      mengeHinweis.textContent = neu > MAX_MENGE ? `Höchstens ${MAX_MENGE} Ladesäulen je Anfrage.` : "";
+      if (neu > MAX_MENGE) mengeHinweis.innerHTML = mengeHinweisHtml(); else mengeHinweis.textContent = "";
       anzeigen();
-      ansage(anzeigeText ? anzeigeText.textContent : `Menge: ${input.value}`);
+      ansage(anzeigeText ? anzeigeText.textContent + (anzeigePreis ? ". " + anzeigePreis.textContent : "") : `Menge: ${input.value}`);
     }));
     anzeigen();
   }
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
+    const grund = kaufSperre(d.id);
+    if (grund) { melde(grund); return; }
     const menge = input ? mengeBegrenzen(input) : 1;
     const korb = korbLesen();
     const vorhanden = korb.find((p) => p.id === d.id);
@@ -260,7 +510,7 @@ document.querySelectorAll("form.kauf").forEach((form) => {
     if (vorhanden) {
       const neu = vorhanden.menge + menge;
       vorhanden.menge = Math.min(MAX_MENGE, neu);
-      if (neu > MAX_MENGE) zusatz = ` Höchstens ${MAX_MENGE} je Produkt, jetzt ${vorhanden.menge}.`;
+      if (neu > MAX_MENGE) zusatz = ` ${mengeHinweisText()} Es bleiben ${vorhanden.menge} im Warenkorb.`;
     } else {
       korb.push({ id: d.id, name: d.name, art: d.art, menge, bild: d.bild, url: d.url });
     }
@@ -272,12 +522,16 @@ document.querySelectorAll("form.kauf").forEach((form) => {
 /* 9. Warenkorb-Seite ---------------------------------------- */
 function uebersichtHtml(korb) {
   const kwh = summe(korb, (p) => speicherKwh(p.art, p.menge));
+  const netto = summe(korb, (p) => preisNetto(p.art, p.menge));
   return `<dl>
       <div><dt>Ladesäulen</dt><dd>${anzahlSaeulen(korb)}</dd></div>
       <div><dt>Ladepunkte</dt><dd>${summe(korb, (p) => ladepunkte(p.art, p.menge))}</dd></div>
       <div><dt>Batteriespeicher gesamt</dt><dd>${kwh ? kwh + " kWh" : "ohne"}</dd></div>
-      <div class="gesamt"><dt>Preis</dt><dd>auf Anfrage</dd></div>
-    </dl>`;
+      <div><dt>Summe netto</dt><dd>${euro.format(netto)}</dd></div>
+      <div><dt>MwSt. ${mwstText()}</dt><dd>${euro.format(mwstBetrag(netto))}</dd></div>
+      <div class="gesamt"><dt>Gesamt inkl. MwSt.</dt><dd>${euro.format(preisBrutto(netto))}</dd></div>
+    </dl>
+    <p class="klein-text">Nicht enthalten: Dienstleistungen (Installation Ladesäule und Speicher, Anmeldung beim Netzbetreiber, Sonstiges wie EZA-Regler und Kabel). Diese Kosten folgen mit dem Angebot. Demo-Preise.</p>`;
 }
 
 (function () {
@@ -295,13 +549,15 @@ function uebersichtHtml(korb) {
       return;
     }
     const zeilen = korb.map((p, i) => {
-      const titel = esc(p.name);
+      const titel = esc(produktName(p));
       const kwh = speicherKwh(p.art, p.menge);
+      const nichtVerfuegbar = DB.zustand === "ok" && !DB.produkte.has(p.id);
       return `<li class="korb-pos">
         <img src="${esc(BASIS + p.bild)}" alt="" width="96" height="96">
         <div>
           <h3><a href="${esc(BASIS + p.url)}">${titel}</a></h3>
           <p class="korb-meta">${punkteText(p.art, p.menge)} · ${kwh ? `Speicher ${kwh} kWh (${kabinettText(p.art, p.menge)})` : "ohne Speicher"}</p>
+          ${nichtVerfuegbar ? '<p class="db-nicht-verfuegbar">Derzeit nicht verfügbar. Bitte entfernen Sie diese Position.</p>' : ""}
           <div class="korb-aktionen">
             <div class="menge" role="group" aria-label="Anzahl Ladesäulen für ${titel}">
               <button type="button" data-aktion="minus" data-index="${i}" aria-label="Eine weniger">−</button>
@@ -311,21 +567,28 @@ function uebersichtHtml(korb) {
             <button type="button" class="link-knopf" data-aktion="entfernen" data-index="${i}">Entfernen<span class="sr-only">: ${titel}</span></button>
           </div>
         </div>
-        <p class="korb-pos-preis">auf Anfrage</p>
+        <p class="korb-pos-preis">${euro.format(preisBrutto(preisNetto(p.art, p.menge)))}<br><span class="mwst">inkl. MwSt.</span></p>
       </li>`;
     }).join("");
+
+    // Gesperrt: Button statt Link, mit Begründung (bleibt per Tastatur erreichbar)
+    const sperre = korbSperre(korb);
+    const weiter = sperre
+      ? `<p class="klein-text db-nicht-verfuegbar" id="korb-sperre">${esc(sperre)}</p>
+         <button type="button" class="btn btn-dunkel" id="korb-weiter" aria-disabled="true" aria-describedby="korb-sperre">Weiter zur Anfrage</button>`
+      : `<a class="btn btn-dunkel" href="${BASIS}kasse.html">Weiter zur Anfrage</a>`;
 
     ziel.innerHTML = `<div class="korb-layout">
         <section aria-labelledby="korb-titel">
           <h2 id="korb-titel" tabindex="-1" class="sr-only">Produkte im Warenkorb</h2>
           <ul class="korb-liste">${zeilen}</ul>
-          <p style="margin-top:1.25rem"><a class="zurueck" href="${BASIS}shop.html"><span aria-hidden="true">←</span> Weitere Produkte</a></p>
+          <p class="mt-125"><a class="zurueck" href="${BASIS}shop.html"><span aria-hidden="true">←</span> Weitere Produkte</a></p>
         </section>
         <aside class="summen" aria-labelledby="summen-titel">
           <h2 id="summen-titel">Übersicht</h2>
           ${uebersichtHtml(korb)}
           <p class="klein-text">Unverbindlich: Sie erhalten ein individuelles Angebot. <a href="${BASIS}faq.html#angebot">Wie läuft das ab?</a></p>
-          <a class="btn btn-dunkel" href="${BASIS}kasse.html">Weiter zur Anfrage</a>
+          ${weiter}
         </aside>
       </div>`;
   }
@@ -342,11 +605,15 @@ function uebersichtHtml(korb) {
     if (fokus) fokus.focus();
     const kwh = speicherKwh(p.art, p.menge);
     let text = `${p.name}: ${p.menge} ${saeulenWort(p.menge)}${kwh ? `, Speicher ${kwh} kWh` : ""}.`;
-    if (neu > MAX_MENGE) text = `Höchstens ${MAX_MENGE}. ` + text;
-    if (p.menge !== vorher || neu > MAX_MENGE) ansage(text);
+    if (neu > MAX_MENGE) {
+      melde(`${mengeHinweisText()} ${text}`, { text: "Kontakt aufnehmen", href: BASIS + "kontakt.html" });
+    } else if (p.menge !== vorher) {
+      ansage(text);
+    }
   }
 
   ziel.addEventListener("click", (e) => {
+    if (e.target.closest("#korb-weiter")) { melde(korbSperre(korbLesen()) || DB_FEHLERTEXT); return; }
     const b = e.target.closest("button[data-aktion]");
     if (!b) return;
     const i = Number(b.dataset.index);
@@ -365,6 +632,15 @@ function uebersichtHtml(korb) {
   ziel.addEventListener("change", (e) => {
     const input = e.target.closest("input[data-index]");
     if (input) aendern(Number(input.dataset.index), parseInt(input.value, 10) || 1, "input");
+  });
+
+  // Neu zeichnen, wenn Daten aus der Datenbank kommen; der Fokus bleibt an gleicher Stelle, wenn möglich
+  document.addEventListener("bc:daten", () => {
+    const a = document.activeElement;
+    const merk = a && ziel.contains(a) ? (a.id ? `#${a.id}` : (a.dataset.index !== undefined ? `${a.tagName.toLowerCase()}[data-index="${a.dataset.index}"]${a.dataset.aktion ? `[data-aktion="${a.dataset.aktion}"]` : ""}` : "")) : "";
+    zeichnen();
+    const neu = merk && ziel.querySelector(merk);
+    if (neu) neu.focus();
   });
 
   zeichnen();
@@ -391,11 +667,19 @@ function uebersichtHtml(korb) {
   const wert = (name) => { const el = form.elements[name]; return el ? el.value : ""; };
   const modellNamen = { epc: "Kauf mit schlüsselfertigem Bau (EPC)", betreiber: "Betreibermodell mit Umsatzbeteiligung", offen: "Noch offen, bitte beraten" };
 
-  // Übersicht direkt vor dem Button
-  const posten = korb.map((p) => `<li>${p.menge} × ${esc(p.name)}</li>`).join("");
-  document.getElementById("kasse-summe").innerHTML =
-    `<h3 id="summe-titel">Ihre Anfrage</h3><ul class="liste-punkte">${posten}</ul>${uebersichtHtml(korb)}
-     <p class="klein-text">Unverbindlich und kostenfrei. Preis, Lieferzeit und Bauzeit erhalten Sie mit dem Angebot.</p>`;
+  // Übersicht direkt vor dem Button (neu gezeichnet, sobald die Preise aus der Datenbank da sind)
+  const postenHtml = () => korb.map((p) => `<li>${p.menge} × ${esc(produktName(p))}</li>`).join("");
+  const absenden = form.querySelector('button[type="submit"]');
+  function summeZeichnen() {
+    const sperre = korbSperre(korb);
+    document.getElementById("kasse-summe").innerHTML =
+      `<h3 id="summe-titel">Ihre Anfrage</h3><ul class="liste-punkte">${postenHtml()}</ul>${uebersichtHtml(korb)}
+       <p class="klein-text">Unverbindlich und kostenfrei. Lieferzeit und Bauzeit erhalten Sie mit dem Angebot.</p>
+       ${sperre ? `<p class="klein-text db-nicht-verfuegbar" id="kasse-sperre">${esc(sperre)}</p>` : ""}`;
+    knopfSperren(absenden, sperre, "kasse-sperre");
+  }
+  summeZeichnen();
+  document.addEventListener("bc:daten", summeZeichnen);
 
   // Prüfregeln: [Feld, Prüfung, Fehlertext]
   const regeln = [
@@ -403,10 +687,29 @@ function uebersichtHtml(korb) {
     ["ansprechperson", (v) => v.trim() !== "", "Bitte geben Sie eine Ansprechperson an."],
     ["email", (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()), "Bitte geben Sie eine gültige E-Mail-Adresse ein, z. B. name@beispiel.de."],
     ["telefon", (v) => v.trim() === "" || /^[+0-9 ()/-]{6,20}$/.test(v.trim()), "Bitte nur Ziffern, Leerzeichen, + oder - verwenden."],
+    ["rech-strasse", (v) => v.trim() !== "", "Bitte geben Sie Straße und Hausnummer der Rechnungsadresse ein."],
+    ["rech-plz", (v) => /^\d{5}$/.test(v.trim()), "Die Postleitzahl der Rechnungsadresse hat 5 Ziffern."],
+    ["rech-ort", (v) => v.trim() !== "", "Bitte geben Sie den Ort der Rechnungsadresse ein."],
+    ["strasse", (v) => v.trim() !== "", "Bitte geben Sie Straße und Hausnummer des Standorts ein."],
     ["plz", (v) => /^\d{5}$/.test(v.trim()), "Die Postleitzahl hat 5 Ziffern."],
     ["ort", (v) => v.trim() !== "", "Bitte geben Sie den Ort des Standorts ein."],
-    ["branche", (v) => v !== "", "Bitte wählen Sie Ihre Branche."]
+    ["branche", (v) => v !== "", "Bitte wählen Sie Ihre Branche."],
+    ["malo", (v) => v.trim() === "" || /^\d{11,12}$/.test(v.replace(/\s/g, "")), "Die MaLo-ID hat 11 oder 12 Ziffern. Lassen Sie das Feld leer, wenn Sie sie nicht kennen."],
+    ["melo", (v) => v.trim() === "" || /^DE[0-9A-Z]{31}$/.test(v.replace(/\s/g, "").toUpperCase()), "Die MeLo-ID hat 33 Zeichen und beginnt mit DE. Lassen Sie das Feld leer, wenn Sie sie nicht kennen."]
   ];
+  // Lieferadresse (freiwillig): entweder alle drei Felder ausfüllen oder alle leer lassen
+  const lieferFelder = [["liefer-strasse", "Straße und Hausnummer"], ["liefer-plz", "Postleitzahl"], ["liefer-ort", "Ort"]];
+  function lieferFehler() {
+    const werte = lieferFelder.map(([id]) => document.getElementById(id).value.trim());
+    const gefuellt = werte.filter((v) => v !== "").length;
+    const fehler = [];
+    if (gefuellt === 0) return fehler;
+    lieferFelder.forEach(([id, name], i) => {
+      if (werte[i] === "") fehler.push([id, `Lieferadresse: Bitte ${name} ergänzen oder die Lieferadresse ganz leer lassen.`]);
+      else if (id === "liefer-plz" && !/^\d{5}$/.test(werte[i])) fehler.push([id, "Die Postleitzahl der Lieferadresse hat 5 Ziffern."]);
+    });
+    return fehler;
+  }
 
   function pruefen() {
     const fehler = [];
@@ -414,6 +717,8 @@ function uebersichtHtml(korb) {
       const el = document.getElementById(name);
       if (ok(el.value)) fehlerLoeschen(el); else { fehlerSetzen(el, text); fehler.push([el.id, text]); }
     });
+    lieferFelder.forEach(([id]) => fehlerLoeschen(document.getElementById(id)));
+    lieferFehler().forEach(([id, text]) => { fehlerSetzen(document.getElementById(id), text); fehler.push([id, text]); });
     if (wert("modell")) fehlerLoeschen(modellGruppe);
     else { fehlerSetzen(modellGruppe, "Bitte wählen Sie ein Modell."); fehler.push(["modell-epc", "Bitte wählen Sie ein Modell."]); }
     const b2b = document.getElementById("unternehmen");
@@ -444,10 +749,13 @@ function uebersichtHtml(korb) {
       melde(`Es fehlen noch ${fehler.length} Angaben. Die Liste steht oben im Formular.`, { text: "Hilfe", href: BASIS + "faq.html#angebot" }, { stumm: true });
       return;
     }
+    // Ohne aktuelle Preise aus der Datenbank keine Anfrage (Eingaben bleiben erhalten)
+    const sperre = korbSperre(korb);
+    if (sperre) { melde(sperre); return; }
 
     /* ECHTBETRIEB (nicht Teil der Demo):
        Die Anfrage (Produkte, Mengen, Kontaktdaten) geht verschlüsselt an den Server und wird dort gespeichert.
-       Preise und Angebote erstellt der Vertrieb; der Browser rechnet keine Preise. */
+       Im Echtbetrieb rechnet der Server die Preise und erstellt das Angebot als PDF; der Browser zeigt sie nur an. */
     const nummer = "DEMO-A-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + Math.floor(1000 + Math.random() * 9000);
     const modell = modellNamen[wert("modell")];
 
@@ -455,7 +763,7 @@ function uebersichtHtml(korb) {
     app.innerHTML = `<div class="bestaetigung">
         <h2 id="bestaetigung-titel" tabindex="-1">Vielen Dank! Ihre Demo-Anfrage ist eingegangen.</h2>
         <p><strong>Anfragenummer:</strong> ${nummer}</p>
-        <ul class="liste-punkte">${posten}</ul>
+        <ul class="liste-punkte">${postenHtml()}</ul>
         ${uebersichtHtml(korb)}
         <p><strong>Gewünschtes Modell:</strong> ${esc(modell)}</p>
         <p>Im Echtbetrieb meldet sich unser Vertrieb innerhalb von [ZEITRAUM] mit einem Angebot.</p>
@@ -502,3 +810,6 @@ function uebersichtHtml(korb) {
     melde("Demo: Nachricht nicht gesendet. Es wurden keine Daten gespeichert.", null, { stumm: true });
   });
 })();
+
+/* 12. Daten laden (am Ende, damit alle Abschnitte oben auf „bc:daten“ hören) */
+datenLaden(false);

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://bswdefnrfyxptmvyazvp.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <title>Über uns – BESSCharger GmbH (Demo)</title>
   <meta name="description" content="Über die BESSCharger GmbH, Würzburg.">
   <meta name="robots" content="noindex">
@@ -78,8 +79,8 @@
         </div>
 
         <section class="abschnitt-trenner" aria-labelledby="gf-titel">
-          <h2 id="gf-titel" style="font-size:clamp(1.5rem,3vw,2.1rem);font-weight:800">Geschäftsführung</h2>
-          <p style="margin-top:.5rem">Kaufmann und Techniker: Zusammen decken wir Projekt, Zahlen und Technik ab.</p>
+          <h2 class="titel-team" id="gf-titel">Geschäftsführung</h2>
+          <p class="mt-05">Kaufmann und Techniker: Zusammen decken wir Projekt, Zahlen und Technik ab.</p>
           <div class="gf-karten">
           <article class="gf-karte">
             <figure><svg viewBox="0 0 200 200" role="img" aria-labelledby="gf1-t"><title id="gf1-t">Illustration: Herr Kauf-Mann im Anzug mit Krawatte und Brille</title>
@@ -125,8 +126,8 @@
             </div>
           </article>
           </div>
-          <p style="margin-top:1.5rem">Weitere Teammitglieder: [ERGÄNZEN]</p>
-          <p style="margin-top:1rem"><a class="btn btn-dunkel" href="kontakt.html">Kontakt aufnehmen</a></p>
+          <p class="mt-15">Weitere Teammitglieder: [ERGÄNZEN]</p>
+          <p class="mt-1"><a class="btn btn-dunkel" href="kontakt.html">Kontakt aufnehmen</a></p>
         </section>
       </div>
     </div>
@@ -160,7 +161,7 @@
       </nav>
 
       <div>
-        <p class="fuss-leitsatz">Preise auf Anfrage. Bilder teilweise KI-generiert.</p>
+        <p class="fuss-leitsatz">Alle Preise inkl. MwSt. (Demo-Preise). Bilder teilweise KI-generiert.</p>
       </div>
 
       <p class="fuss-hinweis">

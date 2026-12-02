@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://bswdefnrfyxptmvyazvp.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <title>Anfrage – BESSCharger GmbH (Demo)</title>
   <meta name="description" content="Demo: unverbindliche Anfrage für DC-Ladesäulen mit Batteriespeicher.">
   <meta name="robots" content="noindex">
@@ -12,6 +13,8 @@
   <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
+  <script src="js/supabase-config.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -71,12 +74,12 @@
           <noscript><p class="hinweis-box">Die Anfrage braucht JavaScript. Bitte aktivieren Sie JavaScript.</p></noscript>
           <p class="hinweis-box">Die Anfrage über den Shop ist für Unternehmen. Privatperson? Bitte nutzen Sie das <a href="kontakt.html">Kontaktformular</a>. Ein Kundenkonto ist in Vorbereitung.</p>
 
-          <div id="fehlerliste" class="fehlerliste" tabindex="-1" hidden style="margin-top:1.5rem">
+          <div id="fehlerliste" class="fehlerliste mt-15" tabindex="-1" hidden>
             <h2>Bitte prüfen Sie Ihre Angaben</h2>
             <ul></ul>
           </div>
 
-          <form id="kasse-form" class="formular" novalidate style="margin-top:1.5rem">
+          <form id="kasse-form" class="formular mt-15" novalidate>
             <p class="demo-form-hinweis">Demo: Bitte keine echten Daten eingeben.</p>
             <p>Alle Felder sind Pflichtfelder, außer sie sind als freiwillig markiert.</p>
 
@@ -107,18 +110,44 @@
             </fieldset>
 
             <fieldset>
-              <legend>2. Ihr Standort</legend>
+              <legend>2. Rechnungsadresse</legend>
+              <div class="feld">
+                <label for="rech-strasse">Straße und Hausnummer</label>
+                <input id="rech-strasse" name="rech-strasse" type="text" autocomplete="billing street-address" aria-describedby="rech-strasse-fehler">
+                <p class="feld-fehler" id="rech-strasse-fehler"></p>
+              </div>
               <div class="zwei-spalten">
                 <div class="feld">
-              <label for="plz">Postleitzahl</label>
-              <input id="plz" name="plz" type="text" autocomplete="postal-code" aria-describedby="plz-fehler">
-              <p class="feld-fehler" id="plz-fehler"></p>
-            </div>
+                <label for="rech-plz">Postleitzahl</label>
+                <input id="rech-plz" name="rech-plz" type="text" autocomplete="billing postal-code" aria-describedby="rech-plz-fehler">
+                <p class="feld-fehler" id="rech-plz-fehler"></p>
+              </div>
                 <div class="feld">
-              <label for="ort">Ort</label>
-              <input id="ort" name="ort" type="text" autocomplete="address-level2" aria-describedby="ort-fehler">
-              <p class="feld-fehler" id="ort-fehler"></p>
-            </div>
+                <label for="rech-ort">Ort</label>
+                <input id="rech-ort" name="rech-ort" type="text" autocomplete="billing address-level2" aria-describedby="rech-ort-fehler">
+                <p class="feld-fehler" id="rech-ort-fehler"></p>
+              </div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>3. Ihr Standort</legend>
+              <div class="feld">
+                <label for="strasse">Straße und Hausnummer</label>
+                <input id="strasse" name="strasse" type="text" autocomplete="street-address" aria-describedby="strasse-fehler strasse-hilfe">
+                <p class="feld-hilfe" id="strasse-hilfe">Hier soll die Anlage stehen. Die Straße wird für die Netzanmeldung gebraucht.</p><p class="feld-fehler" id="strasse-fehler"></p>
+              </div>
+              <div class="zwei-spalten">
+                <div class="feld">
+                <label for="plz">Postleitzahl</label>
+                <input id="plz" name="plz" type="text" autocomplete="postal-code" aria-describedby="plz-fehler">
+                <p class="feld-fehler" id="plz-fehler"></p>
+              </div>
+                <div class="feld">
+                <label for="ort">Ort</label>
+                <input id="ort" name="ort" type="text" autocomplete="address-level2" aria-describedby="ort-fehler">
+                <p class="feld-fehler" id="ort-fehler"></p>
+              </div>
               </div>
               <div class="feld">
                 <label for="branche">Branche</label>
@@ -126,14 +155,51 @@
                 <p class="feld-fehler" id="branche-fehler"></p>
               </div>
               <div class="feld">
-              <label for="parkplaetze">Anzahl Parkplätze <span class="pflicht">(freiwillig)</span></label>
-              <input id="parkplaetze" name="parkplaetze" type="number" aria-describedby="parkplaetze-fehler parkplaetze-hilfe">
-              <p class="feld-hilfe" id="parkplaetze-hilfe">Ungefähr reicht.</p><p class="feld-fehler" id="parkplaetze-fehler"></p>
-            </div>
+                <label for="parkplaetze">Anzahl Parkplätze <span class="pflicht">(freiwillig)</span></label>
+                <input id="parkplaetze" name="parkplaetze" type="number" aria-describedby="parkplaetze-fehler parkplaetze-hilfe">
+                <p class="feld-hilfe" id="parkplaetze-hilfe">Ungefähr reicht.</p><p class="feld-fehler" id="parkplaetze-fehler"></p>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>4. Netzanschluss (freiwillig)</legend>
+              <p class="feld-hilfe abstand-hilfe">Der Anschluss, an dem Ladesäule und Speicher angeschlossen werden sollen. Ein Anschluss je Standort. Wenn Sie die Nummern nicht kennen, lassen Sie die Felder leer.</p>
+              <div class="feld">
+                <label for="malo">MaLo-ID (Marktlokation) <span class="pflicht">(freiwillig)</span></label>
+                <input id="malo" name="malo" type="text" inputmode="numeric" aria-describedby="malo-fehler malo-hilfe">
+                <p class="feld-hilfe" id="malo-hilfe">11 oder 12 Ziffern.</p><p class="feld-fehler" id="malo-fehler"></p>
+              </div>
+              <div class="feld">
+                <label for="melo">MeLo-ID (Messlokation) <span class="pflicht">(freiwillig)</span></label>
+                <input id="melo" name="melo" type="text" aria-describedby="melo-fehler melo-hilfe">
+                <p class="feld-hilfe" id="melo-hilfe">33 Zeichen, beginnt mit DE.</p><p class="feld-fehler" id="melo-fehler"></p>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>5. Lieferadresse (freiwillig)</legend>
+              <p class="feld-hilfe abstand-hilfe">Nur ausfüllen, wenn die Lieferung nicht an den Standort gehen soll. Dann bitte alle drei Felder ausfüllen.</p>
+              <div class="feld">
+                <label for="liefer-strasse">Straße und Hausnummer <span class="pflicht">(freiwillig)</span></label>
+                <input id="liefer-strasse" name="liefer-strasse" type="text" autocomplete="shipping street-address" aria-describedby="liefer-strasse-fehler">
+                <p class="feld-fehler" id="liefer-strasse-fehler"></p>
+              </div>
+              <div class="zwei-spalten">
+                <div class="feld">
+                <label for="liefer-plz">Postleitzahl <span class="pflicht">(freiwillig)</span></label>
+                <input id="liefer-plz" name="liefer-plz" type="text" autocomplete="shipping postal-code" aria-describedby="liefer-plz-fehler">
+                <p class="feld-fehler" id="liefer-plz-fehler"></p>
+              </div>
+                <div class="feld">
+                <label for="liefer-ort">Ort <span class="pflicht">(freiwillig)</span></label>
+                <input id="liefer-ort" name="liefer-ort" type="text" autocomplete="shipping address-level2" aria-describedby="liefer-ort-fehler">
+                <p class="feld-fehler" id="liefer-ort-fehler"></p>
+              </div>
+              </div>
             </fieldset>
 
             <fieldset id="modell-gruppe" class="wahl-gruppe" aria-describedby="modell-gruppe-fehler">
-              <legend>3. Gewünschtes Modell</legend>
+              <legend>6. Gewünschtes Modell</legend>
               <div class="wahl-liste">
                 <label class="wahl"><input type="radio" name="modell" value="epc" id="modell-epc"><span class="wahl-text"><strong>Kaufen, schlüsselfertig (EPC)</strong><small>Wir bauen, Sie besitzen die Anlage. Service auf Wunsch.</small></span></label>
                 <label class="wahl"><input type="radio" name="modell" value="betreiber" id="modell-betreiber"><span class="wahl-text"><strong>Betreibermodell</strong><small>Sie stellen die Fläche, wir investieren und betreiben. Sie erhalten eine Umsatzbeteiligung.</small></span></label>
@@ -150,7 +216,7 @@
             </div>
 
             <fieldset>
-              <legend>4. Prüfen und absenden</legend>
+              <legend>7. Prüfen und absenden</legend>
               <div id="kasse-summe" class="summen" aria-labelledby="summe-titel"></div>
               <div class="check">
                 <input type="checkbox" id="unternehmen" name="unternehmen" aria-describedby="unternehmen-fehler">
@@ -163,7 +229,7 @@
             </fieldset>
           </form>
 
-          <p style="margin-top:1.5rem"><a class="zurueck" href="warenkorb.html"><span aria-hidden="true">←</span> Zurück zum Warenkorb</a></p>
+          <p class="mt-15"><a class="zurueck" href="warenkorb.html"><span aria-hidden="true">←</span> Zurück zum Warenkorb</a></p>
         </div>
       </div>
     </div>
@@ -197,7 +263,7 @@
       </nav>
 
       <div>
-        <p class="fuss-leitsatz">Preise auf Anfrage. Bilder teilweise KI-generiert.</p>
+        <p class="fuss-leitsatz">Alle Preise inkl. MwSt. (Demo-Preise). Bilder teilweise KI-generiert.</p>
       </div>
 
       <p class="fuss-hinweis">

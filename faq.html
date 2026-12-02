@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://bswdefnrfyxptmvyazvp.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <title>Häufige Fragen (FAQ) – BESSCharger GmbH (Demo)</title>
   <meta name="description" content="Antworten zu Anfrage, Technik, Speicher, Betreibermodell, EPC, Service und Datenschutz.">
   <meta name="robots" content="noindex">
@@ -12,6 +13,8 @@
   <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
+  <script src="js/supabase-config.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -67,10 +70,10 @@
       </div>
     </section>
     <div class="abschnitt sek-weiss">
-      <div class="wrap" style="max-width:52rem">
+      <div class="wrap breite-52">
           <details class="faq-ober" id="angebot"><summary>Angebot und Anfrage</summary>
             <div class="faq-fragen">
-            <details class="aufklapp"><summary>Was kostet eine Ladestation?</summary><div class="aufklapp-inhalt"><p>Der Preis hängt vom Standort, vom Netzanschluss und vom Modell ab. Sie erhalten ein individuelles Angebot.</p></div></details>
+            <details class="aufklapp"><summary>Was kostet eine Ladestation?</summary><div class="aufklapp-inhalt"><p>Beispiele (Demo-Preise je Ladesäule, inkl. 19 % MwSt.): Einzel-Ladesäule <span data-db-slug="dc-ladesaeule-150-kw" data-db="brutto">35.700,00 €</span>, Einzel-Ladesäule mit Speicher <span data-db-slug="dc-ladesaeule-150-kw-speicher" data-db="brutto">71.400,00 €</span>, Doppel-Ladesäule <span data-db-slug="dc-doppel-ladesaeule-150-kw" data-db="brutto">71.400,00 €</span>, Doppel-Ladesäule mit 125-kWh-Speicher <span data-db-slug="dc-doppel-ladesaeule-150-kw-speicher" data-db="brutto">142.800,00 €</span>. Die genauen Preise je Modell stehen bei den Produkten.</p><p>Nicht enthalten sind Dienstleistungen wie Installation, Anmeldung beim Netzbetreiber und Sonstiges (zum Beispiel EZA-Regler, Kabel). Diese Kosten hängen vom Standort ab und folgen mit dem Angebot.</p></div></details>
             <details class="aufklapp"><summary>Wie läuft die Anfrage ab?</summary><div class="aufklapp-inhalt"><p>1. Produkte und Anzahl in den Warenkorb legen. 2. Anfrage ausfüllen. 3. Wir melden uns mit Rückfragen und Angebot.</p></div></details>
             <details class="aufklapp"><summary>Ist die Anfrage verbindlich?</summary><div class="aufklapp-inhalt"><p>Nein. Die Anfrage ist unverbindlich und kostenfrei. Ein Vertrag entsteht erst mit Angebot und Auftrag.</p></div></details>
             <details class="aufklapp"><summary>Wer kann anfragen?</summary><div class="aufklapp-inhalt"><p>Über den Shop Unternehmen. Privatpersonen schreiben uns über das <a href="kontakt.html">Kontaktformular</a>, wir beraten gern.</p></div></details>
@@ -109,7 +112,7 @@
             <div class="faq-fragen">
             <details class="aufklapp"><summary>Wohin liefern Sie?</summary><div class="aufklapp-inhalt"><p>Zu Standorten in unseren Regionen: Würzburg, Erfurt, Frankfurt, Nürnberg, Stuttgart. Andere Regionen nach Absprache.</p></div></details>
             <details class="aufklapp"><summary>Wie lange dauert die Lieferung?</summary><div class="aufklapp-inhalt"><p>Auf Anfrage. Liefer- und Bauzeit stehen im Angebot.</p></div></details>
-            <details class="aufklapp"><summary>Wie bezahle ich?</summary><div class="aufklapp-inhalt"><p>Nach Angebot und Auftrag per Rechnung. Zahlungsplan: [FESTLEGEN]. Im Shop wird nichts bezahlt.</p></div></details>
+            <details class="aufklapp"><summary>Wie bezahle ich?</summary><div class="aufklapp-inhalt"><p>Nach Angebot und Auftrag per Rechnung. Die Zahlungsfrist im Angebot beträgt 30 Tage ohne Abzug nach Beauftragung. Im Shop wird nichts bezahlt.</p></div></details>
             </div>
           </details>
           <details class="faq-ober" id="datenschutz"><summary>Datenschutz</summary>
@@ -150,7 +153,7 @@
       </nav>
 
       <div>
-        <p class="fuss-leitsatz">Preise auf Anfrage. Bilder teilweise KI-generiert.</p>
+        <p class="fuss-leitsatz">Alle Preise inkl. MwSt. (Demo-Preise). Bilder teilweise KI-generiert.</p>
       </div>
 
       <p class="fuss-hinweis">

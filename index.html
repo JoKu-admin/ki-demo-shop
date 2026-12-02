@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://bswdefnrfyxptmvyazvp.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <title>Laden, wo Ihre Kunden verweilen. – BESSCharger GmbH (Demo)</title>
   <meta name="description" content="BESSCharger GmbH: DC-Ladesäulen mit Batteriespeicher für Handel, Fitness und Hotellerie. Schlüsselfertig, im Betreibermodell oder mit Service.">
   <meta name="robots" content="noindex">
@@ -12,6 +13,8 @@
   <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
+  <script src="js/supabase-config.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -202,7 +205,7 @@
         </header>
         <ul class="kacheln-dunkel"><li class="kachel" data-reveal><h3>Lebensmittel­einzelhandel</h3><p>Laden während des Wocheneinkaufs.</p></li><li class="kachel" data-reveal><h3>Einzelhandel</h3><p>Mehr Gründe für einen Besuch.</p></li><li class="kachel" data-reveal><h3>Fitnessstudios</h3><p>Training und Laden in einer Stunde.</p></li><li class="kachel" data-reveal><h3>Hotels</h3><p>Laden über Nacht oder beim Essen.</p></li><li class="kachel" data-reveal><h3>Baumärkte</h3><p>Laden, während die Kunden planen.</p></li>
         </ul>
-        <p style="margin-top:1.5rem"><a class="mehr" href="loesungen.html#branchen">Alle Branchen<span aria-hidden="true"> →</span></a></p>
+        <p class="mt-15"><a class="mehr" href="loesungen.html#branchen">Alle Branchen<span aria-hidden="true"> →</span></a></p>
       </div>
     </section>
 
@@ -212,38 +215,38 @@
         <header class="abschnitt-kopf" data-reveal>
           <p class="eyebrow">Produkte</p>
           <h2 id="produkte-titel">Schnell laden an Ihrem Standort</h2>
-          <p class="unter">Mit oder ohne Speicher. Preis auf Anfrage.</p>
+          <p class="unter">Mit oder ohne Speicher. Preise inkl. MwSt.</p>
         </header>
         <div class="produkt-raster">
-            <article class="produkt-karte">
+            <article class="produkt-karte" data-db-slug="dc-ladesaeule-150-kw-speicher">
               <picture><source type="image/webp" srcset="img/fotos/ladesaeule-60kwh-800.webp 800w, img/fotos/ladesaeule-60kwh-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/ladesaeule-60kwh-1200.jpg" alt="" width="1200" height="670" loading="lazy" decoding="async"></picture>
               <div class="produkt-karte-text">
-                <h3><a href="produkte/dc-ladesaeule-100-kw-speicher.html">DC-Ladesäule 100 kW mit 60-kWh-Speicher</a></h3>
-                <p class="karte-kurz">Bis 100 kW · 1 Ladepunkt · 60 kWh Speicher</p>
-                <p class="karte-preis">Preis auf Anfrage</p>
+                <h3><a href="produkte/dc-ladesaeule-150-kw-speicher.html" data-db="name">DC-Ladesäule 150 kW mit 60-kWh-Speicher</a></h3>
+                <p class="karte-kurz" data-db="kurz">150 kW · 1 Ladepunkt · 60 kWh Speicher</p>
+                <p class="karte-preis"><span data-db="brutto">71.400,00&nbsp;€</span> <span class="mwst">inkl. MwSt. je Säule · <span data-db="netto">60.000,00&nbsp;€</span> netto</span></p>
                 <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
               </div>
             </article>
-            <article class="produkt-karte">
+            <article class="produkt-karte" data-db-slug="dc-doppel-ladesaeule-150-kw-speicher">
               <picture><source type="image/webp" srcset="img/fotos/doppel-ladesaeule-125kwh-800.webp 800w, img/fotos/doppel-ladesaeule-125kwh-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/doppel-ladesaeule-125kwh-1200.jpg" alt="" width="1200" height="670" loading="lazy" decoding="async"></picture>
               <div class="produkt-karte-text">
-                <h3><a href="produkte/dc-doppel-ladesaeule-100-kw-speicher.html">DC-Doppel-Ladesäule 100 kW mit 125-kWh-Speicher</a></h3>
-                <p class="karte-kurz">Bis 100 kW · 2 Ladepunkte · 125 kWh Speicher</p>
-                <p class="karte-preis">Preis auf Anfrage</p>
+                <h3><a href="produkte/dc-doppel-ladesaeule-150-kw-speicher.html" data-db="name">DC-Doppel-Ladesäule 150 kW mit 125-kWh-Speicher</a></h3>
+                <p class="karte-kurz" data-db="kurz">2 × 150 kW (300 kW) · 2 Ladepunkte · 125 kWh Speicher</p>
+                <p class="karte-preis"><span data-db="brutto">142.800,00&nbsp;€</span> <span class="mwst">inkl. MwSt. je Säule · <span data-db="netto">120.000,00&nbsp;€</span> netto</span></p>
                 <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
               </div>
             </article>
-            <article class="produkt-karte">
+            <article class="produkt-karte" data-db-slug="dc-ladesaeule-150-kw">
               <picture><source type="image/webp" srcset="img/fotos/ladesaeule-ohne-speicher-800.webp 800w, img/fotos/ladesaeule-ohne-speicher-1600.webp 1600w" sizes="(max-width: 640px) 100vw, 33vw"><img src="img/fotos/ladesaeule-ohne-speicher-1200.jpg" alt="" width="1200" height="1268" loading="lazy" decoding="async"></picture>
               <div class="produkt-karte-text">
-                <h3><a href="produkte/dc-ladesaeule-100-kw.html">DC-Ladesäule 100 kW</a></h3>
-                <p class="karte-kurz">Bis 100 kW · 1 Ladepunkt · ohne Speicher</p>
-                <p class="karte-preis">Preis auf Anfrage</p>
+                <h3><a href="produkte/dc-ladesaeule-150-kw.html" data-db="name">DC-Ladesäule 150 kW</a></h3>
+                <p class="karte-kurz" data-db="kurz">150 kW · 1 Ladepunkt · ohne Speicher</p>
+                <p class="karte-preis"><span data-db="brutto">35.700,00&nbsp;€</span> <span class="mwst">inkl. MwSt. je Säule · <span data-db="netto">30.000,00&nbsp;€</span> netto</span></p>
                 <p class="preis-zusatz">KI-generierte Visualisierung, Abbildung beispielhaft</p>
               </div>
             </article>
         </div>
-        <p style="margin-top:1.5rem"><a class="btn btn-primaer" href="shop.html">Alle Produkte</a></p>
+        <p class="mt-15"><a class="btn btn-primaer" href="shop.html">Alle Produkte</a></p>
       </div>
     </section>
 
@@ -347,7 +350,7 @@
       </nav>
 
       <div>
-        <p class="fuss-leitsatz">Preise auf Anfrage. Bilder teilweise KI-generiert.</p>
+        <p class="fuss-leitsatz">Alle Preise inkl. MwSt. (Demo-Preise). Bilder teilweise KI-generiert.</p>
       </div>
 
       <p class="fuss-hinweis">

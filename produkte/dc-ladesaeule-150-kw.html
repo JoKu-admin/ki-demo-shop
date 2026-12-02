@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DC-Doppel-Ladesäule 100 kW mit 125-kWh-Speicher – BESSCharger GmbH (Demo)</title>
-  <meta name="description" content="Demo-Produkt: Zwei Ladepunkte, bis 100 kW, mit 125-kWh-Kabinett. Für Standorte mit vielen Kunden.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://bswdefnrfyxptmvyazvp.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>DC-Ladesäule 150 kW – BESSCharger GmbH (Demo)</title>
+  <meta name="description" content="Demo-Produkt: Schnellladen mit 150 kW ohne Speicher. Für Standorte mit starkem Netzanschluss.">
   <meta name="robots" content="noindex">
   <link rel="icon" href="../img/favicon.ico" sizes="any">
   <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
@@ -12,6 +13,8 @@
   <link rel="icon" href="../img/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
   <link rel="stylesheet" href="../css/style.css">
+  <script src="../js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
+  <script src="../js/supabase-config.js" defer></script>
   <script src="../js/app.js" defer></script>
 </head>
 <body>
@@ -56,29 +59,29 @@
   </header>
   <!-- ===== /KOPF ===== -->
 
-  <main id="inhalt">
+  <main id="inhalt" data-db-slug="dc-ladesaeule-150-kw">
 
     <section class="abschnitt sek-weiss" aria-labelledby="produkt-titel">
       <div class="wrap">
-        <nav class="brotkrumen" aria-label="Seitenpfad"><ol><li><a href="../index.html">Startseite</a></li><li><a href="../shop.html">Produkte</a></li><li><a href="../shop.html#mit-speicher">Mit Batteriespeicher</a></li><li aria-current="page">DC-Doppel-Ladesäule 100 kW mit 125-kWh-Speicher</li></ol></nav>
+        <nav class="brotkrumen" aria-label="Seitenpfad"><ol><li><a href="../index.html">Startseite</a></li><li><a href="../shop.html">Produkte</a></li><li><a href="../shop.html#ohne-speicher">Ohne Speicher</a></li><li aria-current="page" data-db="name">DC-Ladesäule 150 kW</li></ol></nav>
 
         <div class="produkt">
           <div class="produkt-bild">
-            <figure class="foto"><picture><source type="image/webp" srcset="../img/fotos/doppel-ladesaeule-125kwh-800.webp 800w, ../img/fotos/doppel-ladesaeule-125kwh-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 50vw"><img src="../img/fotos/doppel-ladesaeule-125kwh-1200.jpg" alt="Ladesäule mit großem Speicher-Kabinett mit BESSCharger-Logo, ein weißes Auto lädt" width="1200" height="670" decoding="async"></picture><figcaption>KI-generierte Visualisierung, Abbildung beispielhaft</figcaption></figure>
+            <figure class="foto"><picture><source type="image/webp" srcset="../img/fotos/ladesaeule-ohne-speicher-800.webp 800w, ../img/fotos/ladesaeule-ohne-speicher-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 50vw"><img src="../img/fotos/ladesaeule-ohne-speicher-1200.jpg" alt="Einzelne Ladesäule mit BESSCharger-Logo ohne Speicher, daneben ein weißes Auto" width="1200" height="1268" decoding="async"></picture><figcaption>KI-generierte Visualisierung, Abbildung beispielhaft</figcaption></figure>
           </div>
 
           <div class="produkt-info">
             <p class="badge">Demo-Produkt, nicht lieferbar</p>
-            <h1 id="produkt-titel">DC-Doppel-Ladesäule 100 kW mit 125-kWh-Speicher</h1>
-            <p>Zwei Ladepunkte, bis 100 kW, mit 125-kWh-Kabinett. Für Standorte mit vielen Kunden.</p>
+            <h1 id="produkt-titel" data-db="name">DC-Ladesäule 150 kW</h1>
+            <p>Schnellladen mit 150 kW ohne Speicher. Für Standorte mit starkem Netzanschluss.</p>
             <div>
-              <p class="preis-anfrage">Preis auf Anfrage</p>
-              <p class="preis-zusatz">Individuelles Angebot, nur für Unternehmen. <a href="../faq.html#angebot">So läuft es ab</a></p>
+              <p class="preis-anfrage"><span data-db="brutto">35.700,00&nbsp;€</span> <span class="mwst">inkl. MwSt. je Ladesäule</span></p>
+              <p class="preis-zusatz"><span data-db="netto">30.000,00&nbsp;€</span> netto je Ladesäule (Demo-Preis). Nur für Unternehmen. Dienstleistungen wie Installation und Netzanmeldung folgen mit dem Angebot. <a href="../faq.html#angebot">So läuft es ab</a></p>
             </div>
             <p class="lieferzeit">Lieferzeit: auf Anfrage</p>
 
-            <form class="kauf" novalidate data-id="dc-doppel-ladesaeule-100-kw-speicher" data-name="DC-Doppel-Ladesäule 100 kW mit 125-kWh-Speicher" data-art="doppel-speicher"
-                  data-bild="img/fotos/doppel-ladesaeule-125kwh-800.webp" data-url="produkte/dc-doppel-ladesaeule-100-kw-speicher.html">
+            <form class="kauf" novalidate data-id="dc-ladesaeule-150-kw" data-name="DC-Ladesäule 150 kW" data-art="einzel"
+                  data-bild="img/fotos/ladesaeule-ohne-speicher-800.webp" data-url="produkte/dc-ladesaeule-150-kw.html">
               <div>
                 <label class="feld-label" for="menge">Anzahl Ladesäulen</label>
                 <div class="menge">
@@ -93,13 +96,14 @@
                 <h2 id="speicher-titel">Ihre Konfiguration</h2>
                 <div class="speicher-grafik" id="speicher-grafik"></div>
                 <p class="speicher-text" id="speicher-text">1 Ladesäule</p>
+                <p class="speicher-text" id="preis-summe">Gesamt: 35.700,00&nbsp;€ inkl. MwSt. (30.000,00&nbsp;€ netto)</p>
               </section>
               <button class="btn btn-dunkel" type="submit">In den Warenkorb</button>
             </form>
 
             <div class="info-liste">
-              <details class="aufklapp" open><summary>Beschreibung</summary><div class="aufklapp-inhalt"><p>Zwei Ladepunkte, bis 100 kW, mit 125-kWh-Kabinett. Für Standorte mit vielen Kunden.</p><p>Der Batteriespeicher lädt sich langsam aus dem Niederspannungsnetz und gibt die Energie beim Schnellladen ab. So puffert er Leistungsspitzen am Netzanschluss.</p></div></details>
-              <details class="aufklapp"><summary>Technische Daten</summary><div class="aufklapp-inhalt"><table class="daten-tabelle"><caption>Technische Daten DC-Doppel-Ladesäule 100 kW mit 125-kWh-Speicher (Demo, Platzhalter ergänzen)</caption><tbody><tr><th scope="row">Ladeleistung</th><td>bis 100 kW [Aufteilung auf 2 Ladepunkte festlegen]</td></tr><tr><th scope="row">Ladepunkte</th><td>2</td></tr><tr><th scope="row">Batteriespeicher</th><td>125 kWh je Doppel-Ladesäule</td></tr><tr><th scope="row">Netzanschluss</th><td>Niederspannungsnetz</td></tr><tr><th scope="row">Stecker</th><td>[STECKERTYP]</td></tr><tr><th scope="row">Bezahlen am Ladepunkt</th><td>[FESTLEGEN]</td></tr><tr><th scope="row">Maße / Gewicht</th><td>[MASSE] / [GEWICHT]</td></tr></tbody></table></div></details>
+              <details class="aufklapp" open><summary>Beschreibung</summary><div class="aufklapp-inhalt"><p>Schnellladen mit 150 kW ohne Speicher. Für Standorte mit starkem Netzanschluss.</p><p>Ohne Speicher braucht der Standort einen Netzanschluss mit ausreichender Leistung. Das prüfen wir vor Ort.</p></div></details>
+              <details class="aufklapp"><summary>Technische Daten</summary><div class="aufklapp-inhalt"><table class="daten-tabelle"><caption>Technische Daten <span data-db="name">DC-Ladesäule 150 kW</span> (Demo, Platzhalter ergänzen)</caption><tbody><tr><th scope="row">Ladeleistung</th><td data-db="ladeleistung">150 kW je Ladepunkt</td></tr><tr><th scope="row">Ladepunkte</th><td data-db="ladepunkte">1</td></tr><tr><th scope="row">Batteriespeicher</th><td data-db="speicher">ohne</td></tr><tr><th scope="row">Netzanschluss</th><td>Niederspannungsnetz</td></tr><tr><th scope="row">Stecker</th><td>[STECKERTYP]</td></tr><tr><th scope="row">Bezahlen am Ladepunkt</th><td>[FESTLEGEN]</td></tr><tr><th scope="row">Maße / Gewicht</th><td>[MASSE] / [GEWICHT]</td></tr></tbody></table></div></details>
               <details class="aufklapp"><summary>Dazu buchbar</summary><div class="aufklapp-inhalt"><ul class="liste-punkte"><li><a href="../loesungen.html#epc">Schlüsselfertiger Bau (EPC)</a></li><li><a href="../loesungen.html#betreibermodell">Betreibermodell mit Umsatzbeteiligung</a></li><li><a href="../loesungen.html#service">Service und Wartung</a></li></ul></div></details>
               <details class="aufklapp"><summary>Hersteller und Produktsicherheit</summary><div class="aufklapp-inhalt"><p>Hersteller: BESSCharger GmbH, [ADRESSE], Würzburg, [E-MAIL].</p><p>CE-Kennzeichnung, Normen und Prüfberichte: [ERGÄNZEN].</p><p>Demo: Angaben vor einem echten Verkauf ergänzen und rechtlich prüfen lassen.</p></div></details>
             </div>
@@ -140,7 +144,7 @@
       </nav>
 
       <div>
-        <p class="fuss-leitsatz">Preise auf Anfrage. Bilder teilweise KI-generiert.</p>
+        <p class="fuss-leitsatz">Alle Preise inkl. MwSt. (Demo-Preise). Bilder teilweise KI-generiert.</p>
       </div>
 
       <p class="fuss-hinweis">
