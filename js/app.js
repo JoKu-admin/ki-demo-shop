@@ -6,8 +6,9 @@
    8 Produktseite und Shop-Kacheln   9 Warenkorb-Seite   10 Anfrage (Kasse)
    11 Kontaktformular   12 Daten laden (Start)
    Demo: Übungspreise, keine Zahlung, es wird nichts gesendet.
-   Einzige Bibliothek: supabase-js (lokale Datei js/vendor/), nur zum LESEN der
-   Shop-Ansicht v_shop_produkte. Es wird nichts in die Datenbank geschrieben. */
+   13 Kundenkonto (Registrieren, Anmelden, Passwort, Mein Konto)
+   Einzige Bibliothek: supabase-js (lokale Datei js/vendor/): liest die Shop-Ansicht v_shop_produkte
+   und übernimmt das Kundenkonto (Supabase Auth). Schreiben nur in Mein Konto: Telefon und Adressen. */
 /* Die Werte im HTML und die Preise unten in Abschnitt 5 sind nur der Rückfall,
    falls die Datenbank nicht eingerichtet ist.
    ========================================================= */
@@ -18,6 +19,8 @@ document.documentElement.classList.add("js");
 
 /* Basis-Pfad der Website (wichtig für Seiten im Unterordner produkte/) */
 const BASIS = ((document.currentScript && document.currentScript.src) || "").replace(/js\/app\.js(\?.*)?$/, "");
+/* Adresse beim Aufruf merken, bevor Supabase einen Link aus einer E-Mail (?code=…) verarbeitet und entfernt */
+const START_PARAMETER = new URLSearchParams(location.search + "&" + location.hash.slice(1));
 
 /* 2. Handy-Menü ------------------------------------------- */
 (function () {
@@ -242,12 +245,46 @@ function knopfSperren(knopf, grund, beschreibungId) {
 // Zahlen aus der Datenbank prüfen, bevor sie angezeigt werden
 const zahlOk = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0;
 
+/* Ein gemeinsamer Zugang zu Supabase je Seite (Preise lesen und Kundenkonto).
+   Die Anmeldung (Token) liegt im localStorage unter „bc-anmeldung“, damit man beim Seitenwechsel
+   angemeldet bleibt. Technisch notwendig (§ 25 Abs. 2 Nr. 2 TDDDG). Ohne Anmeldung wird dort nichts
+   gespeichert. Namen, Adressen oder E-Mails legt die Website selbst nie im Browser ab. */
+const ANMELDE_SCHLUESSEL = "bc-anmeldung";
+const lokalerSpeicher = {
+  getItem: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  setItem: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* Speicher gesperrt: Anmeldung gilt nur auf dieser Seite */ } },
+  removeItem: (k) => { try { localStorage.removeItem(k); } catch (e) { /* nichts zu tun */ } }
+};
+let sbClient = null;
+function sb() {
+  if (!sbClient) {
+    const c = window.BC_SUPABASE;
+    sbClient = window.supabase.createClient(c.url, c.publishableKey, {
+      auth: {
+        storage: lokalerSpeicher, storageKey: ANMELDE_SCHLUESSEL,
+        persistSession: true, autoRefreshToken: true,
+        detectSessionInUrl: true, flowType: "pkce"   // Links aus E-Mails: nur im selben Browser gültig (sicherer)
+      }
+    });
+  }
+  return sbClient;
+}
+
+/* Preise sind öffentlich: eigener Zugang OHNE Anmeldung (Rolle anon). So funktioniert der Shop auch,
+   wenn eine gespeicherte Anmeldung abgelaufen oder ungültig ist. Speichert nichts im Browser. */
+let sbPreisClient = null;
+function sbPreise() {
+  if (!sbPreisClient) {
+    const c = window.BC_SUPABASE;
+    sbPreisClient = window.supabase.createClient(c.url, c.publishableKey, {
+      auth: { storageKey: "bc-preise-ohne-anmeldung", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+  }
+  return sbPreisClient;
+}
+
 async function dbAbfragen() {
-  const c = window.BC_SUPABASE;
-  // Keine Anmeldung nötig: nichts wird im Browser gespeichert (kein Login, kein Token)
-  const client = window.supabase.createClient(c.url, c.publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
-  });
+  const client = sbPreise();
   const abbruch = new AbortController();
   const uhr = setTimeout(() => abbruch.abort(), DB_WARTEZEIT_MS);
   try {
@@ -380,6 +417,8 @@ async function datenLaden(erneut) {
     DB.zustand = "ok";
   } catch (e) {
     DB.zustand = "fehler";
+    // Technische Angaben für die Fehlersuche (Konsole, F12); enthalten keine Personendaten
+    console.warn("Preise nicht geladen:", e && (e.code || e.name), e && e.message, e && e.hint ? e.hint : "");
   }
   datenGeaendert();
   if (DB.zustand === "fehler") {
@@ -575,8 +614,8 @@ function uebersichtHtml(korb) {
     const sperre = korbSperre(korb);
     const weiter = sperre
       ? `<p class="klein-text db-nicht-verfuegbar" id="korb-sperre">${esc(sperre)}</p>
-         <button type="button" class="btn btn-dunkel" id="korb-weiter" aria-disabled="true" aria-describedby="korb-sperre">Weiter zur Anfrage</button>`
-      : `<a class="btn btn-dunkel" href="${BASIS}kasse.html">Weiter zur Anfrage</a>`;
+         <button type="button" class="btn btn-demo" id="korb-weiter" aria-disabled="true" aria-describedby="korb-sperre">Demo-Anfrage</button>`
+      : `<a class="btn btn-demo" href="${BASIS}kasse.html">Demo-Anfrage</a>`;
 
     ziel.innerHTML = `<div class="korb-layout">
         <section aria-labelledby="korb-titel">
@@ -681,34 +720,44 @@ function uebersichtHtml(korb) {
   summeZeichnen();
   document.addEventListener("bc:daten", summeZeichnen);
 
-  // Prüfregeln: [Feld, Prüfung, Fehlertext]
+  // Prüfregeln: [Feld, Prüfung, Fehlertext]. Jeder Text nennt zuerst Abschnitt und Feld,
+  // damit doppelte Felder (Straße, PLZ, Ort bei Rechnungsadresse und Standort) eindeutig sind.
+  const RECH = "Rechnungsadresse", STO = "Standort der Ladeinfrastruktur";
   const regeln = [
-    ["firma", (v) => v.trim() !== "", "Bitte geben Sie den Namen Ihres Unternehmens ein."],
-    ["ansprechperson", (v) => v.trim() !== "", "Bitte geben Sie eine Ansprechperson an."],
-    ["email", (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()), "Bitte geben Sie eine gültige E-Mail-Adresse ein, z. B. name@beispiel.de."],
-    ["telefon", (v) => v.trim() === "" || /^[+0-9 ()/-]{6,20}$/.test(v.trim()), "Bitte nur Ziffern, Leerzeichen, + oder - verwenden."],
-    ["rech-strasse", (v) => v.trim() !== "", "Bitte geben Sie Straße und Hausnummer der Rechnungsadresse ein."],
-    ["rech-plz", (v) => /^\d{5}$/.test(v.trim()), "Die Postleitzahl der Rechnungsadresse hat 5 Ziffern."],
-    ["rech-ort", (v) => v.trim() !== "", "Bitte geben Sie den Ort der Rechnungsadresse ein."],
-    ["strasse", (v) => v.trim() !== "", "Bitte geben Sie Straße und Hausnummer des Standorts ein."],
-    ["plz", (v) => /^\d{5}$/.test(v.trim()), "Die Postleitzahl hat 5 Ziffern."],
-    ["ort", (v) => v.trim() !== "", "Bitte geben Sie den Ort des Standorts ein."],
-    ["branche", (v) => v !== "", "Bitte wählen Sie Ihre Branche."],
-    ["malo", (v) => v.trim() === "" || /^\d{11,12}$/.test(v.replace(/\s/g, "")), "Die MaLo-ID hat 11 oder 12 Ziffern. Lassen Sie das Feld leer, wenn Sie sie nicht kennen."],
-    ["melo", (v) => v.trim() === "" || /^DE[0-9A-Z]{31}$/.test(v.replace(/\s/g, "").toUpperCase()), "Die MeLo-ID hat 33 Zeichen und beginnt mit DE. Lassen Sie das Feld leer, wenn Sie sie nicht kennen."]
+    ["firma", (v) => v.trim() !== "", "Ihr Unternehmen – Unternehmen: Bitte geben Sie den Namen Ihres Unternehmens ein."],
+    ["branche", (v) => v !== "", "Ihr Unternehmen – Branche: Bitte wählen Sie eine Branche (oder „Sonstiges“)."],
+    ["ansprechperson", (v) => v.trim() !== "", "Ihr Unternehmen – Ansprechperson: Bitte geben Sie Vor- und Nachnamen ein."],
+    ["email", (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()), "Ihr Unternehmen – E-Mail-Adresse: Bitte geben Sie eine gültige Adresse ein, z. B. name@beispiel.de."],
+    ["telefon", (v) => v.trim() === "" || /^[+0-9 ()/-]{6,20}$/.test(v.trim()), "Ihr Unternehmen – Telefon: Bitte nur Ziffern, Leerzeichen, +, /, ( ) oder - verwenden (6 bis 20 Zeichen)."],
+    ["rech-strasse", (v) => v.trim() !== "", `${RECH} – Straße und Hausnummer: Bitte ausfüllen.`],
+    ["rech-plz", (v) => /^\d{5}$/.test(v.trim()), `${RECH} – Postleitzahl: Bitte genau 5 Ziffern eingeben, z. B. 97070.`],
+    ["rech-ort", (v) => v.trim() !== "", `${RECH} – Ort: Bitte ausfüllen.`],
+    ["strasse", (v) => v.trim() !== "", `${STO} – Straße und Hausnummer: Bitte ausfüllen.`],
+    ["plz", (v) => /^\d{5}$/.test(v.trim()), `${STO} – Postleitzahl: Bitte genau 5 Ziffern eingeben, z. B. 97070.`],
+    ["ort", (v) => v.trim() !== "", `${STO} – Ort: Bitte ausfüllen.`],
+    ["parkplaetze", (v) => v.trim() === "" || /^\d{1,5}$/.test(v.trim()), `${STO} – Anzahl Parkplätze: Bitte eine ganze Zahl ab 0 eingeben oder das Feld leer lassen.`],
+    ["malo", (v) => v.trim() === "" || /^\d{11,12}$/.test(v.replace(/\s/g, "")), "Netzanschluss – MaLo-ID: Sie hat 11 oder 12 Ziffern. Lassen Sie das Feld leer, wenn Sie sie nicht kennen."],
+    ["melo", (v) => v.trim() === "" || /^DE[0-9A-Z]{31}$/.test(v.replace(/\s/g, "").toUpperCase()), "Netzanschluss – MeLo-ID: Sie hat 33 Zeichen und beginnt mit DE. Lassen Sie das Feld leer, wenn Sie sie nicht kennen."]
   ];
-  // Lieferadresse (freiwillig): entweder alle drei Felder ausfüllen oder alle leer lassen
-  const lieferFelder = [["liefer-strasse", "Straße und Hausnummer"], ["liefer-plz", "Postleitzahl"], ["liefer-ort", "Ort"]];
-  function lieferFehler() {
-    const werte = lieferFelder.map(([id]) => document.getElementById(id).value.trim());
-    const gefuellt = werte.filter((v) => v !== "").length;
-    const fehler = [];
-    if (gefuellt === 0) return fehler;
-    lieferFelder.forEach(([id, name], i) => {
-      if (werte[i] === "") fehler.push([id, `Lieferadresse: Bitte ${name} ergänzen oder die Lieferadresse ganz leer lassen.`]);
-      else if (id === "liefer-plz" && !/^\d{5}$/.test(werte[i])) fehler.push([id, "Die Postleitzahl der Lieferadresse hat 5 Ziffern."]);
+
+  // Checkbox „Der Standort ist die Rechnungsadresse“: übernimmt die Werte und hält sie gleich,
+  // solange der Haken gesetzt ist (Standortfelder dann schreibgeschützt)
+  const gleich = document.getElementById("gleich-rechnung");
+  const paare = [["rech-strasse", "strasse"], ["rech-plz", "plz"], ["rech-ort", "ort"]];
+  function standortAbgleichen() {
+    paare.forEach(([von, nach]) => {
+      const ziel = document.getElementById(nach);
+      if (gleich.checked) { ziel.value = document.getElementById(von).value; ziel.readOnly = true; }
+      else ziel.readOnly = false;
     });
-    return fehler;
+  }
+  if (gleich) {
+    gleich.addEventListener("change", () => {
+      standortAbgleichen();
+      ansage(gleich.checked ? "Straße, Postleitzahl und Ort des Standorts wurden aus der Rechnungsadresse übernommen." : "Sie können den Standort jetzt selbst eintragen.");
+      form.dispatchEvent(new Event("input"));
+    });
+    paare.forEach(([von]) => document.getElementById(von).addEventListener("input", () => { if (gleich.checked) standortAbgleichen(); }));
   }
 
   function pruefen() {
@@ -717,13 +766,13 @@ function uebersichtHtml(korb) {
       const el = document.getElementById(name);
       if (ok(el.value)) fehlerLoeschen(el); else { fehlerSetzen(el, text); fehler.push([el.id, text]); }
     });
-    lieferFelder.forEach(([id]) => fehlerLoeschen(document.getElementById(id)));
-    lieferFehler().forEach(([id, text]) => { fehlerSetzen(document.getElementById(id), text); fehler.push([id, text]); });
+    const modellText = "Gewünschtes Modell: Bitte wählen Sie ein Modell.";
     if (wert("modell")) fehlerLoeschen(modellGruppe);
-    else { fehlerSetzen(modellGruppe, "Bitte wählen Sie ein Modell."); fehler.push(["modell-epc", "Bitte wählen Sie ein Modell."]); }
+    else { fehlerSetzen(modellGruppe, modellText); fehler.push(["modell-epc", modellText]); }
     const b2b = document.getElementById("unternehmen");
+    const b2bText = "Prüfen und absenden: Bitte bestätigen Sie, dass Sie für ein Unternehmen anfragen.";
     if (b2b.checked) fehlerLoeschen(b2b);
-    else { fehlerSetzen(b2b, "Bitte bestätigen Sie, dass Sie als Unternehmen anfragen."); fehler.push(["unternehmen", "Bitte bestätigen Sie, dass Sie als Unternehmen anfragen."]); }
+    else { fehlerSetzen(b2b, b2bText); fehler.push(["unternehmen", b2bText]); }
     return fehler;
   }
 
@@ -739,8 +788,50 @@ function uebersichtHtml(korb) {
   form.addEventListener("input", nachpruefen);
   form.addEventListener("change", nachpruefen);
 
-  form.addEventListener("submit", (e) => {
+  // Angemeldet? Dann wird die Anfrage im Kundenkonto gespeichert (R29); sonst nur PDF.
+  const kontoHinweis = document.createElement("p");
+  kontoHinweis.className = "hinweis-box mt-15";
+  kontoHinweis.id = "kasse-konto";
+  fehlerBox.insertAdjacentElement("beforebegin", kontoHinweis);
+  kontoHinweis.textContent = "Anmeldung wird geprüft …";
+  aktuelleSitzung().then((s) => {
+    if (s) {
+      kontoHinweis.innerHTML = "Sie sind angemeldet: Wir speichern die Anfrage in Ihrem Kundenkonto. Sie finden sie danach in <a href=\"" + BASIS + "konto.html\">Mein Konto</a>.";
+      // leere Felder aus dem Konto vorbelegen (nur im Formular, nichts wird im Browser gespeichert)
+      const meta = s.user.user_metadata || {};
+      const name = [meta.vorname, meta.nachname].filter(Boolean).join(" ");
+      if (name && !wert("ansprechperson")) form.elements.ansprechperson.value = name;
+      if (s.user.email && !wert("email")) form.elements.email.value = s.user.email;
+    } else {
+      kontoHinweis.innerHTML = "Sie sind nicht angemeldet: Die Anfrage wird nicht gespeichert, Sie erhalten sie als PDF. Mit Kundenkonto sehen Sie Ihre Anfragen später in Mein Konto: <a href=\"" + BASIS + "anmelden.html\">Anmelden</a>.";
+    }
+  });
+
+  // Eingaben für Speichern und PDF (nur im Arbeitsspeicher, nie im Browser-Speicher)
+  function anfrageDaten() {
+    const w = (n) => wert(n).trim();
+    return {
+      firma: w("firma"), branche: w("branche"), anrede: w("anrede"), ansprechperson: w("ansprechperson"),
+      email: w("email"), telefon: w("telefon"),
+      rechnung: { strasse: w("rech-strasse"), plz: w("rech-plz"), ort: w("rech-ort") },
+      standort: { strasse: w("strasse"), plz: w("plz"), ort: w("ort") },
+      parkplaetze: w("parkplaetze"), malo: w("malo").replace(/\s/g, ""), melo: w("melo").replace(/\s/g, "").toUpperCase(),
+      modellCode: wert("modell"), modell: modellNamen[wert("modell")] || "", nachricht: w("nachricht"),
+      positionen: korb.map((p) => ({ slug: p.id, name: produktName(p), art: p.art, menge: p.menge }))
+    };
+  }
+  const fuerDatenbank = (d) => ({
+    firma: d.firma, branche: d.branche, anrede: d.anrede, ansprechperson: d.ansprechperson, email: d.email, telefon: d.telefon,
+    rech_strasse: d.rechnung.strasse, rech_plz: d.rechnung.plz, rech_ort: d.rechnung.ort,
+    strasse: d.standort.strasse, plz: d.standort.plz, ort: d.standort.ort,
+    parkplaetze: d.parkplaetze, malo: d.malo, melo: d.melo, modell: d.modellCode, nachricht: d.nachricht,
+    positionen: d.positionen.map((p) => ({ slug: p.slug, menge: p.menge }))
+  });
+
+  let sendet = false;
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (sendet) return;
     schonGeprueft = true;
     const fehler = pruefen();
     fehlerlisteZeigen(fehler);
@@ -754,22 +845,60 @@ function uebersichtHtml(korb) {
     if (sperre) { melde(sperre); return; }
 
     /* ECHTBETRIEB (nicht Teil der Demo):
-       Die Anfrage (Produkte, Mengen, Kontaktdaten) geht verschlüsselt an den Server und wird dort gespeichert.
-       Im Echtbetrieb rechnet der Server die Preise und erstellt das Angebot als PDF; der Browser zeigt sie nur an. */
-    const nummer = "DEMO-A-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + Math.floor(1000 + Math.random() * 9000);
-    const modell = modellNamen[wert("modell")];
+       Die Anfrage geht verschlüsselt an den Server und wird dort gespeichert, auch für Gäste.
+       Der Server rechnet die Preise, erstellt das Angebot als PDF und versendet es per E-Mail.
+       In der Demo: angemeldete Kunden speichern über anfrage_speichern() (R29), es wird keine E-Mail versendet. */
+    const daten = anfrageDaten();
+    const knopfText = absenden.textContent;
+    sendet = true;
+    absenden.setAttribute("aria-disabled", "true");
+    absenden.textContent = "Wird gesendet …";
+    ansage("Ihre Anfrage wird gesendet …");
+    let nummer = null, speicherFehler = null;
+    try {
+      const sitzung = await aktuelleSitzung();
+      if (sitzung) {
+        const r = await mitFrist(sb().rpc("anfrage_speichern", { p_anfrage: fuerDatenbank(daten) }));
+        if (r.error) throw abfrageFehler(r);
+        nummer = r.data && r.data.bestellnummer;
+        if (!nummer) throw { code: "42501", message: "Die Anfrage wurde nicht gespeichert." };
+      }
+    } catch (f) {
+      speicherFehler = f;
+    }
+    sendet = false;
+    if (speicherFehler) {
+      absenden.removeAttribute("aria-disabled");
+      absenden.textContent = knopfText;
+      const text = "Die Anfrage konnte nicht gespeichert werden: " + adminFehlerText(speicherFehler);
+      fehlerBox.hidden = false;
+      fehlerBox.querySelector("h2").textContent = "Das hat nicht geklappt";
+      fehlerBox.querySelector("ul").innerHTML = `<li>${esc(text)}</li>`;
+      fehlerBox.focus();
+      melde(text);
+      return;
+    }
+    const gespeichert = Boolean(nummer);
+    if (!nummer) nummer = "DEMO-A-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + Math.floor(1000 + Math.random() * 9000);
+    Object.assign(daten, { nummer, datum: new Date(), gespeichert });
 
-    // Formulardaten werden nicht gespeichert und nicht angezeigt (Datensparsamkeit).
     app.innerHTML = `<div class="bestaetigung">
         <h2 id="bestaetigung-titel" tabindex="-1">Vielen Dank! Ihre Demo-Anfrage ist eingegangen.</h2>
-        <p><strong>Anfragenummer:</strong> ${nummer}</p>
+        <p><strong>Anfragenummer:</strong> ${esc(nummer)}</p>
         <ul class="liste-punkte">${postenHtml()}</ul>
         ${uebersichtHtml(korb)}
-        <p><strong>Gewünschtes Modell:</strong> ${esc(modell)}</p>
-        <p>Im Echtbetrieb meldet sich unser Vertrieb innerhalb von [ZEITRAUM] mit einem Angebot.</p>
-        <p class="hinweis-box">Demo: Es wurde nichts gesendet und nichts gespeichert. Es entsteht kein Vertrag. Der Warenkorb ist geleert.</p>
+        <p><strong>Gewünschtes Modell:</strong> ${esc(daten.modell)}</p>
+        <p>Im Echtbetrieb klären wir zuerst die Details mit Ihnen. Danach erhalten Sie das Angebot innerhalb von 14 Tagen.</p>
+        <p class="demo-hinweis">${gespeichert
+          ? "Demo: Die Anfrage ist in Ihrem Kundenkonto gespeichert. Es wurde keine E-Mail versendet, es entsteht kein Vertrag. Der Warenkorb ist geleert."
+          : "Demo: Ohne Anmeldung wurde nichts gespeichert und nichts gesendet. Es entsteht kein Vertrag. Der Warenkorb ist geleert."}</p>
+        <div class="knopfreihe mt-1">
+          <button class="btn btn-dunkel" type="button" id="anfrage-pdf">Anfrage als PDF herunterladen</button>
+          ${gespeichert ? `<a class="btn btn-hell-rand" href="${BASIS}konto.html">Zu Mein Konto</a>` : ""}
+        </div>
         <p class="textlinks"><a href="${BASIS}index.html">Zur Startseite</a> <a href="${BASIS}loesungen.html">Unsere Leistungen</a></p>
       </div>`;
+    document.getElementById("anfrage-pdf").addEventListener("click", () => anfragePdfLaden(daten));
     korbLeeren();
     document.querySelectorAll(".fortschritt li").forEach((li, i) => {
       if (i < 2 && !li.classList.contains("erledigt")) {
@@ -779,9 +908,170 @@ function uebersichtHtml(korb) {
       if (i === 2) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
     });
     document.getElementById("bestaetigung-titel").focus();
-    ansage("Demo-Anfrage abgeschlossen. Anfragenummer " + nummer + ".");
+    ansage(`Demo-Anfrage abgeschlossen. Anfragenummer ${nummer}. ${gespeichert ? "Gespeichert in Ihrem Kundenkonto." : "Nicht gespeichert."} Die PDF können Sie jetzt herunterladen.`);
   });
 })();
+
+/* 10a. Anmeldung prüfen und PDF der Anfrage (R30) --------------
+   Die PDF entsteht im Browser (eigene kleine Funktion, keine Bibliothek, kein Server).
+   Sie ist NICHT das Angebots-PDF des Echtbetriebs. Nichts wird gespeichert. */
+async function aktuelleSitzung() {
+  if (!dbEingerichtet() || !window.supabase) return null;
+  try {
+    const r = await mitFrist(sb().auth.getSession());
+    return (r && r.data && r.data.session) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Text in die PDF-Zeichentabelle (WinAnsi) übersetzen; Klammern und Backslash maskieren
+const PDF_SONDERZEICHEN = { "€": 0x80, "‚": 0x82, "„": 0x84, "…": 0x85, "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94, "–": 0x96, "—": 0x97 };
+function pdfText(s) {
+  let aus = "";
+  for (const z of String(s)) {
+    const c = z.codePointAt(0);
+    const b = PDF_SONDERZEICHEN[z] !== undefined ? PDF_SONDERZEICHEN[z] : (c < 256 ? c : 63);   // 63 = „?“
+    aus += (b === 0x28 || b === 0x29 || b === 0x5c ? "\\" : "") + String.fromCharCode(b);
+  }
+  return aus;
+}
+// Zeilen umbrechen (Helvetica: mittlere Zeichenbreite etwa 0,53 × Schriftgröße, eher großzügig gerechnet)
+function pdfUmbrechen(text, groesse, breite) {
+  const max = Math.max(10, Math.floor(breite / (groesse * 0.53)));
+  const zeilen = [];
+  String(text).split("\n").forEach((absatz) => {
+    let zeile = "";
+    absatz.split(/\s+/).forEach((wort) => {
+      while (wort.length > max) { if (zeile) { zeilen.push(zeile); zeile = ""; } zeilen.push(wort.slice(0, max)); wort = wort.slice(max); }
+      if ((zeile + " " + wort).trim().length > max) { zeilen.push(zeile); zeile = wort; } else zeile = (zeile + " " + wort).trim();
+    });
+    zeilen.push(zeile);
+  });
+  return zeilen;
+}
+// Bausteine: { t: Text, g: Größe, fett, farbe: [r,g,b], vor: Abstand davor }
+function pdfErzeugen(bausteine, fusszeile) {
+  const B = 595, H = 842, RAND = 56, BREITE = B - 2 * RAND;
+  const seiten = [];
+  let inhalt = "", y = H - RAND;
+  const neueSeite = () => { if (inhalt) seiten.push(inhalt); inhalt = ""; y = H - RAND; };
+  bausteine.forEach((b) => {
+    const g = b.g || 10, lh = g * 1.35;
+    if (b.linie) {
+      y -= (b.vor || 4);
+      inhalt += `0.82 0.28 0.06 RG 1 w ${RAND} ${y.toFixed(1)} m ${B - RAND} ${y.toFixed(1)} l S\n`;
+      y -= 8;
+      return;
+    }
+    y -= (b.vor || 0);
+    const farbe = b.farbe || [0.086, 0.047, 0.157];
+    pdfUmbrechen(b.t, g, BREITE - (b.einzug || 0)).forEach((z) => {
+      if (y - lh < RAND + 20) neueSeite();
+      y -= lh;
+      inhalt += `BT /${b.fett ? "F2" : "F1"} ${g} Tf ${farbe.map((x) => x.toFixed(3)).join(" ")} rg ${RAND + (b.einzug || 0)} ${y.toFixed(1)} Td (${pdfText(z)}) Tj ET\n`;
+    });
+  });
+  neueSeite();
+  // Fußzeile mit Seitenzahl
+  const n = seiten.length;
+  const fertig = seiten.map((s, i) => s + `BT /F1 8 Tf 0.3 0.3 0.3 rg ${RAND} 30 Td (${pdfText(`${fusszeile} · Seite ${i + 1} von ${n}`)}) Tj ET\n`);
+  // PDF-Objekte: 1 Katalog, 2 Seitenliste, 3/4 Schriften, danach je Seite Inhalt und Seite
+  const objekte = [];
+  objekte[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+  objekte[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+  objekte[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+  const kinder = [];
+  fertig.forEach((s, i) => {
+    const inhaltNr = 5 + i * 2, seiteNr = 6 + i * 2;
+    // Der letzte Zeilenumbruch gehört zu "endstream", nicht zur Länge
+    objekte[inhaltNr] = `<< /Length ${s.length - 1} >>\nstream\n${s}endstream`;
+    objekte[seiteNr] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${B} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${inhaltNr} 0 R >>`;
+    kinder.push(`${seiteNr} 0 R`);
+  });
+  objekte[2] = `<< /Type /Pages /Kids [${kinder.join(" ")}] /Count ${n} >>`;
+  let pdf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";
+  const versatz = [];
+  for (let i = 1; i < objekte.length; i++) {
+    versatz[i] = pdf.length;
+    pdf += `${i} 0 obj\n${objekte[i]}\nendobj\n`;
+  }
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objekte.length}\n0000000000 65535 f \n` + versatz.slice(1).map((v) => String(v).padStart(10, "0") + " 00000 n \n").join("");
+  pdf += `trailer\n<< /Size ${objekte.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  const bytes = new Uint8Array(pdf.length);
+  for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;   // jedes Zeichen ist genau ein Byte
+  return new Blob([bytes], { type: "application/pdf" });
+}
+
+const ANREDE_TEXT = { frau: "Frau", herr: "Herr", divers: "" };
+// Inhalt der PDF zur Anfrage (Angaben wie eingegeben, Preise = aktuelle Demo-Preise)
+function anfragePdfBausteine(d) {
+  const ORANGE = [0.82, 0.28, 0.06];
+  const datum = (d.datum instanceof Date ? d.datum : new Date(d.datum)).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const zeile = (beschriftung, wert) => ({ t: `${beschriftung}: ${wert || "keine Angabe"}`, einzug: 0 });
+  const titel = (t) => ({ t, g: 12, fett: true, vor: 10 });
+  const pos = d.positionen || [];
+  const netto = pos.reduce((s, p) => s + preisNetto(p.art, p.menge), 0);
+  const b = [
+    { t: "BESSCharger GmbH", g: 11, fett: true },
+    { t: "Demo-Anfrage", g: 20, fett: true, vor: 4 },
+    { t: "DEMO: keine echte Bestellung. Unverbindliche Anfrage, es entsteht kein Vertrag. Demo-Entwurf, rechtlich prüfen lassen.", g: 9, fett: true, farbe: ORANGE, vor: 4 },
+    { linie: true, vor: 6 },
+    zeile("Anfragenummer", d.nummer),
+    zeile("Datum", datum),
+    zeile("Gespeichert", d.gespeichert ? "ja, im Kundenkonto (Mein Konto)" : "nein (ohne Anmeldung, nur diese PDF)"),
+    titel("Unternehmen"),
+    zeile("Unternehmen", d.firma),
+    zeile("Branche", d.branche),
+    titel("Ansprechperson"),
+    zeile("Name", [ANREDE_TEXT[d.anrede] || "", d.ansprechperson].join(" ").trim()),
+    zeile("E-Mail", d.email),
+    zeile("Telefon", d.telefon),
+    titel("Rechnungsadresse"),
+    { t: `${d.rechnung.strasse}, ${d.rechnung.plz} ${d.rechnung.ort}` },
+    titel("Standort der Ladeinfrastruktur"),
+    { t: `${d.standort.strasse}, ${d.standort.plz} ${d.standort.ort}` },
+    zeile("Anzahl Parkplätze", d.parkplaetze),
+    zeile("MaLo-ID", d.malo),
+    zeile("MeLo-ID", d.melo),
+    titel("Gewünschtes Modell"),
+    { t: d.modell || "keine Angabe" }
+  ];
+  if (d.nachricht) b.push(titel("Nachricht"), { t: d.nachricht });
+  b.push(titel("Produkte (Demo-Preise netto)"));
+  pos.forEach((p) => {
+    const kwh = speicherKwh(p.art, p.menge);
+    b.push({ t: `${p.menge} × ${p.name}: ${euro.format(preisNetto(p.art, p.menge))} netto` },
+           { t: `${punkteText(p.art, p.menge)}${kwh ? ` · Speicher ${kwh} kWh (${kabinettText(p.art, p.menge)})` : " · ohne Speicher"}`, g: 9, einzug: 14 });
+  });
+  b.push(
+    { t: `Ladesäulen: ${pos.reduce((s, p) => s + p.menge, 0)} · Ladepunkte: ${pos.reduce((s, p) => s + ladepunkte(p.art, p.menge), 0)} · Speicher gesamt: ${pos.reduce((s, p) => s + speicherKwh(p.art, p.menge), 0)} kWh`, vor: 6 },
+    { t: `Summe netto: ${euro.format(netto)}`, fett: true, vor: 4 },
+    { t: `MwSt. ${mwstText()}: ${euro.format(mwstBetrag(netto))}` },
+    { t: `Gesamt inkl. MwSt.: ${euro.format(preisBrutto(netto))}`, fett: true },
+    { t: `Demo-Preise, Stand ${new Date().toLocaleDateString("de-DE")}. Nicht enthalten: Dienstleistungen (Installation, Netzanmeldung, Sonstiges); sie folgen mit dem Angebot.`, g: 9, vor: 4 },
+    titel("Wie geht es weiter?"),
+    { t: "Im Echtbetrieb klären wir zuerst die Details mit Ihnen (z. B. Standort und Netzanschluss). Danach senden wir Ihnen das Angebot innerhalb von 14 Tagen zu. In dieser Demo wird nichts versendet." }
+  );
+  return b;
+}
+function anfragePdfLaden(daten) {
+  try {
+    const blob = pdfErzeugen(anfragePdfBausteine(daten), "BESSCharger GmbH (Demo), [ADRESSE], Würzburg, [TELEFON], [E-MAIL]");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Demo-Anfrage-${String(daten.nummer).replace(/[^A-Za-z0-9-]/g, "")}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    melde("Die PDF wird heruntergeladen.");
+  } catch (e) {
+    melde("Die PDF konnte nicht erstellt werden. Bitte versuchen Sie es erneut.");
+  }
+}
 
 /* 11. Kontaktformular (Demo: es wird nichts gesendet) -------- */
 (function () {
@@ -811,5 +1101,740 @@ function uebersichtHtml(korb) {
   });
 })();
 
+/* 13. Kundenkonto (Supabase Auth) ---------------------------
+   Registrieren (Vorname, Nachname, E-Mail, Passwort), Anmelden, Passwort vergessen und neu, Mein Konto.
+   Die Zeile in „konto“ (Rolle BESTELLER) legt die Datenbank bei der Registrierung selbst an (Trigger).
+   Vor- und Nachname gehen als Registrierungsangaben (user_metadata) mit und bleiben in Supabase Auth.
+   Fehler: am Feld und in der Liste oben (sichtbar), Fokus auf die Liste (wird vorgelesen) und Toast.
+   Meldungen verraten nie, ob eine E-Mail-Adresse registriert ist. */
+const KONTO_SEITEN = ["anmelden.html", "registrieren.html", "passwort-vergessen.html", "passwort-neu.html"];
+const SEITE = location.pathname.split("/").pop() || "index.html";
+const PASSWORT_MIN = 8;
+const PASSWORT_MAX = 72;                         // Grenze von Supabase Auth
+const AUTH_FRIST_MS = 15000;
+const EMAIL_MUSTER = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const TELEFON_MUSTER = /^[0-9 +()/-]{6,20}$/;    // wie die Prüfung in der Datenbank
+const PLZ_MUSTER = /^\d{5}$/;
+const feldWert = (id) => { const el = document.getElementById(id); return el ? el.value : ""; };
+
+// Kopf: „Anmelden“ oder „Mein Konto“ (Wort erst ab 1241 px sichtbar, sonst nur für Screenreader)
+function kontoKopf(angemeldet) {
+  document.querySelectorAll("[data-konto-link]").forEach((a) => {
+    a.href = BASIS + (angemeldet ? "konto.html" : "anmelden.html");
+    const text = a.querySelector("[data-konto-text]");
+    if (text) text.textContent = angemeldet ? "Mein Konto" : "Anmelden";
+    a.title = angemeldet ? "Mein Konto" : "Anmelden";   // Tooltip; das Wort selbst ist nur für Screenreader da
+    const aktiv = angemeldet ? SEITE === "konto.html" : KONTO_SEITEN.includes(SEITE);
+    if (aktiv) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+}
+
+// Höchstens AUTH_FRIST_MS warten, dann gilt die Verbindung als gestört
+function mitFrist(versprechen) {
+  let uhr;
+  const frist = new Promise((_, nein) => {
+    uhr = setTimeout(() => nein(Object.assign(new Error("Zeitüberschreitung"), { code: "frist" })), AUTH_FRIST_MS);
+  });
+  return Promise.race([versprechen, frist]).finally(() => clearTimeout(uhr));
+}
+// Fehler einer Datenbank-Abfrage mit HTTP-Status (Status 0 = keine Verbindung)
+const abfrageFehler = (antwort) => Object.assign({}, antwort.error, { status: antwort.status });
+
+// Fehler von Supabase in verständliches Deutsch übersetzen
+function kontoFehlerText(f) {
+  const code = (f && f.code) || "";
+  const texte = {
+    invalid_credentials: "E-Mail-Adresse oder Passwort stimmen nicht. Bitte prüfen Sie Ihre Eingabe.",
+    email_not_confirmed: "Ihre E-Mail-Adresse ist noch nicht bestätigt. Bitte öffnen Sie den Link in unserer E-Mail.",
+    weak_password: `Das Passwort ist zu schwach. Bitte nehmen Sie mindestens ${PASSWORT_MIN} Zeichen, am besten mit Zahlen und Sonderzeichen.`,
+    same_password: "Das neue Passwort muss sich vom bisherigen unterscheiden.",
+    over_request_rate_limit: "Zu viele Versuche. Bitte warten Sie eine Minute und versuchen Sie es dann erneut.",
+    over_email_send_rate_limit: "Gerade wurden zu viele E-Mails verschickt. Bitte versuchen Sie es später erneut.",
+    email_address_invalid: "Diese E-Mail-Adresse wird nicht angenommen. Bitte prüfen Sie die Schreibweise.",
+    signup_disabled: "Die Registrierung ist derzeit abgeschaltet.",
+    user_banned: "Dieses Kundenkonto ist gesperrt. Bitte wenden Sie sich an uns.",
+    otp_expired: "Der Link ist abgelaufen oder wurde schon benutzt. Bitte fordern Sie einen neuen an.",
+    access_denied: "Der Link ist abgelaufen oder ungültig. Bitte fordern Sie einen neuen an.",
+    session_not_found: "Ihre Anmeldung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    refresh_token_not_found: "Ihre Anmeldung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    reauthentication_needed: "Aus Sicherheitsgründen melden Sie sich bitte erneut an und ändern das Passwort dann.",
+    "23514": "Eine Angabe hat nicht das erwartete Format. Bitte prüfen Sie Ihre Eingaben.",
+    "22001": "Eine Angabe ist zu lang. Bitte kürzen Sie sie.",
+    "42501": "Dafür fehlt die Berechtigung. Bitte melden Sie sich erneut an."
+  };
+  if (texte[code]) return texte[code];
+  if (f && f.status === 429) return texte.over_request_rate_limit;
+  if (code === "frist" || (f && (f.name === "AuthRetryableFetchError" || f.status === 0 || f instanceof TypeError))) {
+    return "Keine Verbindung zum Server. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.";
+  }
+  return "Das hat leider nicht geklappt. Bitte versuchen Sie es später erneut.";
+}
+
+// Fehlerliste oben: Einträge mit Feld (Link dorthin) oder ohne (Fehler vom Server)
+function kontoFehlerliste(eintraege, titel, fokus = true, box = document.getElementById("fehlerliste")) {
+  if (!box) return;
+  box.hidden = eintraege.length === 0;
+  box.querySelector("h2").textContent = titel || (eintraege.length === 1 ? "Bitte prüfen Sie 1 Angabe" : `Bitte prüfen Sie ${eintraege.length} Angaben`);
+  box.querySelector("ul").innerHTML = eintraege.map(([id, t]) => (id ? `<li><a href="#${id}">${esc(t)}</a></li>` : `<li>${esc(t)}</li>`)).join("");
+  if (eintraege.length && fokus) box.focus();
+}
+// Regeln: [Feld-ID, Prüfung(Wert), Fehlertext]
+function felderPruefen(regeln) {
+  const fehler = [];
+  regeln.forEach(([id, ok, text]) => {
+    const el = document.getElementById(id);
+    if (ok(el.value)) fehlerLoeschen(el); else { fehlerSetzen(el, text); fehler.push([id, text]); }
+  });
+  return fehler;
+}
+
+// Gemeinsamer Ablauf: prüfen, Button während der Anfrage sperren, Fehler anzeigen
+function kontoFormular(form, regeln, aktion, box = document.getElementById("fehlerliste"), fehlerText = kontoFehlerText) {
+  if (!form) return;
+  const knopf = form.querySelector('button[type="submit"]');
+  const knopfText = knopf.textContent;
+  let geprueft = false, laeuft = false;
+  form.addEventListener("input", () => { if (geprueft) kontoFehlerliste(felderPruefen(regeln), null, false, box); });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (laeuft) return;
+    geprueft = true;
+    const fehler = felderPruefen(regeln);
+    kontoFehlerliste(fehler, null, true, box);
+    if (fehler.length) {
+      melde(fehler.length === 1 ? "Bitte prüfen Sie 1 Angabe. Die Liste steht oben im Formular." : `Bitte prüfen Sie ${fehler.length} Angaben. Die Liste steht oben im Formular.`, null, { stumm: true });
+      return;
+    }
+    laeuft = true;
+    knopf.setAttribute("aria-disabled", "true");
+    knopf.textContent = "Bitte warten …";
+    ansage("Bitte warten …");
+    try {
+      await aktion();
+    } catch (f) {
+      const text = (f && f.teil ? f.teil + " " : "") + fehlerText(f);
+      kontoFehlerliste([[null, text]], "Das hat nicht geklappt", true, box);
+      melde(text);   // ersetzt die Ansage „Bitte warten …“
+    } finally {
+      laeuft = false;
+      knopf.removeAttribute("aria-disabled");
+      knopf.textContent = knopfText;
+    }
+  });
+}
+
+// „Passwort anzeigen“ (hilft beim Eintippen, WCAG 3.3.8)
+document.querySelectorAll("[data-passwort-zeigen]").forEach((cb) => {
+  const feld = document.getElementById(cb.dataset.passwortZeigen);
+  if (feld) cb.addEventListener("change", () => { feld.type = cb.checked ? "text" : "password"; });
+});
+
+// Ergebnis anzeigen (ersetzt das Formular); mit Fokus nach einer Aktion, ohne Fokus beim Laden der Seite
+function kontoErgebnis(ziel, titel, text, linksHtml, fokus = true) {
+  ziel.innerHTML = `<div class="bestaetigung">
+      <h2 id="ergebnis-titel" tabindex="-1">${esc(titel)}</h2>
+      <p>${esc(text)}</p>
+      ${linksHtml || ""}
+    </div>`;
+  if (fokus) document.getElementById("ergebnis-titel").focus();
+  ansage(`${titel} ${text}`);
+}
+const knopfLink = (datei, text, art = "btn-dunkel") => `<a class="btn ${art}" href="${BASIS}${datei}">${esc(text)}</a>`;
+
+function kontoNichtEingerichtet() {
+  const ziel = document.getElementById("konto-bereich") || document.getElementById("konto-app") || document.getElementById("admin-app");
+  if (ziel) ziel.innerHTML = '<p class="hinweis-box">In dieser Demo ist das Kundenkonto gerade nicht verfügbar (keine Verbindung zur Datenbank eingerichtet).</p>';
+}
+function bereitsAngemeldet() {
+  const box = document.getElementById("fehlerliste");
+  if (box) box.insertAdjacentHTML("beforebegin", `<p class="hinweis-box mt-15">Sie sind bereits angemeldet. <a href="${BASIS}konto.html">Zu Mein Konto</a></p>`);
+}
+
+/* Seite „Anmelden“ */
+function seiteAnmelden({ session }) {
+  if (session) bereitsAngemeldet();
+  kontoFormular(document.getElementById("anmelden-form"), [
+    ["a-email", (v) => EMAIL_MUSTER.test(v.trim()), "Bitte geben Sie Ihre E-Mail-Adresse ein, z. B. name@beispiel.de."],
+    ["a-passwort", (v) => v !== "", "Bitte geben Sie Ihr Passwort ein."]
+  ], async () => {
+    const { error } = await mitFrist(sb().auth.signInWithPassword({ email: feldWert("a-email").trim(), password: feldWert("a-passwort") }));
+    if (error) throw error;
+    location.href = BASIS + "konto.html";
+  });
+}
+
+/* Seite „Registrieren“: Namen gehen als Registrierungsangaben mit, das Konto legt die Datenbank an */
+function seiteRegistrieren({ session }) {
+  if (session) bereitsAngemeldet();
+  const bereich = document.getElementById("konto-bereich");
+  kontoFormular(document.getElementById("registrieren-form"), [
+    ["r-vorname", (v) => v.trim() !== "" && v.trim().length <= 70, "Bitte geben Sie Ihren Vornamen ein (höchstens 70 Zeichen)."],
+    ["r-nachname", (v) => v.trim() !== "" && v.trim().length <= 70, "Bitte geben Sie Ihren Nachnamen ein (höchstens 70 Zeichen)."],
+    ["r-email", (v) => EMAIL_MUSTER.test(v.trim()), "Bitte geben Sie eine gültige E-Mail-Adresse ein, z. B. name@beispiel.de."],
+    ["r-passwort", (v) => v.length >= PASSWORT_MIN && v.length <= PASSWORT_MAX, `Das Passwort braucht mindestens ${PASSWORT_MIN} und höchstens ${PASSWORT_MAX} Zeichen.`]
+  ], async () => {
+    const { data, error } = await mitFrist(sb().auth.signUp({
+      email: feldWert("r-email").trim(),
+      password: feldWert("r-passwort"),
+      options: {
+        data: { vorname: feldWert("r-vorname").trim(), nachname: feldWert("r-nachname").trim() },
+        emailRedirectTo: BASIS + "konto.html"
+      }
+    }));
+    if (error) throw error;
+    if (data && data.session) { location.href = BASIS + "konto.html"; return; }   // Bestätigung in Supabase abgeschaltet
+    kontoErgebnis(bereich, "Fast geschafft: Bitte bestätigen Sie Ihre E-Mail-Adresse.",
+      "Wir haben Ihnen eine E-Mail mit einem Link geschickt, falls diese Adresse noch nicht registriert ist. Öffnen Sie den Link bitte im selben Browser, er ist nur kurze Zeit gültig. Keine E-Mail erhalten? Bitte sehen Sie auch im Spam-Ordner nach.",
+      `<p class="textlinks">${knopfLink("anmelden.html", "Zur Anmeldung")}</p>`);
+  });
+}
+
+/* Seite „Passwort vergessen“: Antwort immer gleich, egal ob die Adresse registriert ist */
+function seiteVergessen() {
+  const bereich = document.getElementById("konto-bereich");
+  kontoFormular(document.getElementById("vergessen-form"), [
+    ["v-email", (v) => EMAIL_MUSTER.test(v.trim()), "Bitte geben Sie eine gültige E-Mail-Adresse ein, z. B. name@beispiel.de."]
+  ], async () => {
+    const { error } = await mitFrist(sb().auth.resetPasswordForEmail(feldWert("v-email").trim(), { redirectTo: BASIS + "passwort-neu.html" }));
+    if (error) throw error;
+    kontoErgebnis(bereich, "Bitte sehen Sie in Ihr Postfach.",
+      "Falls zu dieser Adresse ein Kundenkonto besteht, haben wir Ihnen einen Link geschickt. Öffnen Sie ihn bitte im selben Browser, er ist nur kurze Zeit gültig.",
+      `<p class="textlinks">${knopfLink("anmelden.html", "Zur Anmeldung")}</p>`);
+  });
+}
+
+/* Seite „Neues Passwort“: nur über den Link aus der E-Mail (danach ist man angemeldet) */
+function seitePasswortNeu({ session, linkFehler, kamMitCode }) {
+  const bereich = document.getElementById("konto-bereich");
+  if (!session || !kamMitCode) {
+    const text = linkFehler ? kontoFehlerText({ code: linkFehler })
+      : kamMitCode ? "Der Link konnte nicht verwendet werden. Bitte öffnen Sie ihn im selben Browser, in dem Sie ihn angefordert haben, oder fordern Sie einen neuen an."
+      : "Ein neues Passwort legen Sie über den Link aus unserer E-Mail fest. Bitte fordern Sie zuerst einen Link an.";
+    kontoErgebnis(bereich, "Kein gültiger Link", text, `<p class="textlinks">${knopfLink("passwort-vergessen.html", "Link anfordern")}</p>`, false);
+    return;
+  }
+  kontoFormular(document.getElementById("passwort-neu-form"), [
+    ["n-passwort", (v) => v.length >= PASSWORT_MIN && v.length <= PASSWORT_MAX, `Das Passwort braucht mindestens ${PASSWORT_MIN} und höchstens ${PASSWORT_MAX} Zeichen.`]
+  ], async () => {
+    const { error } = await mitFrist(sb().auth.updateUser({ password: feldWert("n-passwort") }));
+    if (error) throw error;
+    kontoErgebnis(bereich, "Ihr Passwort ist geändert.", "Sie sind jetzt angemeldet.",
+      `<p class="textlinks">${knopfLink("konto.html", "Zu Mein Konto")}</p>`);
+  });
+}
+
+/* Seite „Mein Konto“: Name und E-Mail; Telefon und Adressen ändern, sobald Ansprechperson und Unternehmen da sind */
+async function kontoDatenLaden(kontoId) {
+  const k = await mitFrist(sb().from("konto").select("ansprechperson_id,rolle(code)").eq("konto_id", kontoId).maybeSingle());
+  if (k.error) throw abfrageFehler(k);
+  if (!k.data) return { konto: false, person: null, admin: false };
+  const admin = Boolean(k.data.rolle && k.data.rolle.code === "ADMIN");
+  if (!k.data.ansprechperson_id) return { konto: true, person: null, admin };
+  const a = await mitFrist(sb().from("ansprechperson")
+    .select("ansprechperson_id,telefon,kunde(kunde_id,firmenname,branche(bezeichnung),rechnung_strasse_hausnr,rechnung_plz,rechnung_ort,sitz_strasse_hausnr,sitz_plz,sitz_ort)")
+    .eq("ansprechperson_id", k.data.ansprechperson_id).maybeSingle());
+  if (a.error) throw abfrageFehler(a);
+  return { konto: true, person: a.data && a.data.kunde ? a.data : null, admin };
+}
+
+/* Bestellungen der eigenen Firma (Zugriffsregel F4) mit Status, Technik und freigegebenem Angebot */
+async function bestellungenLaden() {
+  const b = await mitFrist(sb().from("bestellung")
+    .select("bestellung_id,bestellnummer,erstellt_am,nachricht,standort(strasse_hausnr,plz,ort,anzahl_parkplaetze,malo_id,melo_id),modell(code,bezeichnung),ansprechperson(anrede,name,email,telefon),bestellposition(menge,produkt(slug,name)),angebot(angebot_id,angebotsnummer,version,gueltig_bis,freigegeben_am)")
+    .order("erstellt_am", { ascending: false }));
+  if (b.error) throw abfrageFehler(b);
+  const zeilen = b.data || [];
+  if (!zeilen.length) return [];
+  const ids = zeilen.map((z) => z.bestellung_id);
+  const angebotIds = zeilen.flatMap((z) => (z.angebot || []).map((x) => x.angebot_id));
+  const leer = Promise.resolve({ data: [], error: null });
+  const [st, te, su] = await Promise.all([
+    mitFrist(sb().from("v_bestellung_status").select("bestellung_id,status,status_seit").in("bestellung_id", ids)),
+    mitFrist(sb().from("v_bestellung_technik").select("bestellung_id,ladepunkte,gesamtleistung_kw,speicher_kwh").in("bestellung_id", ids)),
+    angebotIds.length ? mitFrist(sb().from("v_angebot_summen").select("angebot_id,summe_brutto,positionen_ohne_betrag").in("angebot_id", angebotIds)) : leer
+  ]);
+  [st, te, su].forEach((r) => { if (r.error) throw abfrageFehler(r); });
+  const status = new Map((st.data || []).map((r) => [r.bestellung_id, r]));
+  const technik = new Map((te.data || []).map((r) => [r.bestellung_id, r]));
+  const summen = new Map();
+  (su.data || []).forEach((r) => {   // je Steuersatz eine Zeile: zusammenzählen
+    const s = summen.get(r.angebot_id) || { brutto: 0, offen: 0 };
+    s.brutto += Number(r.summe_brutto) || 0;
+    s.offen += Number(r.positionen_ohne_betrag) || 0;
+    summen.set(r.angebot_id, s);
+  });
+  return zeilen.map((z) => {
+    const angebote = (z.angebot || []).slice().sort((x, y) => y.version - x.version);
+    const angebot = angebote[0] || null;
+    return { ...z, status: status.get(z.bestellung_id), technik: technik.get(z.bestellung_id),
+             angebot, summe: angebot ? summen.get(angebot.angebot_id) : null };
+  });
+}
+
+const datumText = (d) => (d ? new Date(d).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "");
+
+function bestellungenHtml(liste, fehler) {
+  const kopf = '<h2 class="mt-2" id="bestellungen-titel">Ihre Bestellungen</h2>';
+  if (fehler) return `<section aria-labelledby="bestellungen-titel">${kopf}<p class="hinweis-box mt-1">Ihre Bestellungen konnten nicht geladen werden. ${esc(kontoFehlerText(fehler))}</p></section>`;
+  if (!liste.length) {
+    return `<section aria-labelledby="bestellungen-titel">${kopf}
+        <p class="mt-1">Noch keine Bestellungen. Ihre Anfragen erscheinen hier mit Status und Angebot.</p>
+        <p class="klein-text">Gespeichert werden Anfragen, die Sie angemeldet absenden.</p>
+        <p class="textlinks mt-1"><a href="${BASIS}shop.html">Zu den Produkten</a></p>
+      </section>`;
+  }
+  const karten = liste.map((z, nr) => {
+    const st = z.status;
+    const sto = z.standort;
+    const te = z.technik;
+    const ap = z.ansprechperson;
+    const netz = sto && (sto.malo_id || sto.melo_id) ? [sto.malo_id && `MaLo ${sto.malo_id}`, sto.melo_id && `MeLo ${sto.melo_id}`].filter(Boolean).join(" · ") : "keine Angabe";
+    const produkte = (z.bestellposition || []).map((p) => `<li>${esc(p.menge)} × ${esc(p.produkt ? p.produkt.name : "Produkt")}</li>`).join("");
+    const technik = te ? `${esc(te.ladepunkte)} Ladepunkte · ${esc(te.gesamtleistung_kw)} kW · ${te.speicher_kwh ? esc(te.speicher_kwh) + " kWh Speicher" : "ohne Speicher"}` : "";
+    let angebot = "In Vorbereitung. Sie erhalten es per E-Mail.";
+    if (z.angebot) {
+      const s = z.summe;
+      angebot = `${esc(z.angebot.angebotsnummer)} (Version ${esc(z.angebot.version)}), gültig bis ${esc(datumText(z.angebot.gueltig_bis))}`
+        + (s ? `<br>Summe ${esc(euro.format(s.brutto))} inkl. MwSt.${s.offen ? " ohne Dienstleistungen (Beträge folgen)" : ""}` : "");
+    }
+    return `<article class="bestell-karte" aria-labelledby="best-${esc(z.bestellung_id)}">
+        <h3 id="best-${esc(z.bestellung_id)}">Bestellung ${esc(z.bestellnummer)}</h3>
+        <dl>
+          <div><dt>Status</dt><dd>${st ? `${esc(st.status)} (seit ${esc(datumText(st.status_seit))})` : "noch ohne Status"}</dd></div>
+          <div><dt>Datum</dt><dd>${esc(datumText(z.erstellt_am))}</dd></div>
+          ${ap ? `<div><dt>Ansprechperson</dt><dd>${esc([ANREDE_TEXT[ap.anrede] || "", ap.name].join(" ").trim())}<br>${esc(ap.email)}${ap.telefon ? `<br>${esc(ap.telefon)}` : ""}</dd></div>` : ""}
+          <div><dt>Standort</dt><dd>${sto ? esc(`${sto.strasse_hausnr}, ${sto.plz} ${sto.ort}`) : ""}${sto && sto.anzahl_parkplaetze != null ? `<br><span class="klein-text">${esc(sto.anzahl_parkplaetze)} Parkplätze</span>` : ""}</dd></div>
+          <div><dt>Netzanschluss</dt><dd>${esc(netz)}</dd></div>
+          <div><dt>Modell</dt><dd>${esc(z.modell ? z.modell.bezeichnung : "")}</dd></div>
+          <div><dt>Produkte</dt><dd><ul class="liste-punkte">${produkte}</ul>${technik ? `<span class="klein-text">${technik}</span>` : ""}</dd></div>
+          ${z.nachricht ? `<div><dt>Nachricht</dt><dd>${esc(z.nachricht)}</dd></div>` : ""}
+          <div><dt>Angebot</dt><dd>${angebot}</dd></div>
+        </dl>
+        <p class="mt-1"><button class="btn btn-hell-rand" type="button" data-pdf="${nr}">Anfrage ${esc(z.bestellnummer)} als PDF</button></p>
+      </article>`;
+  }).join("");
+  return `<section aria-labelledby="bestellungen-titel">${kopf}<p class="klein-text">Alle Bestellungen Ihres Unternehmens, die neueste zuerst.</p>${karten}</section>`;
+}
+
+function feldHtml(id, label, typ, auto, wert, frei, hilfe) {
+  const besch = `${id}-fehler${hilfe ? ` ${id}-hilfe` : ""}`;
+  return `<div class="feld">
+      <label for="${id}">${esc(label)}${frei ? ' <span class="pflicht">(freiwillig)</span>' : ""}</label>
+      <input id="${id}" name="${id}" type="${typ}" autocomplete="${auto}" value="${esc(wert || "")}"${typ === "text" && id.endsWith("plz") ? ' inputmode="numeric" maxlength="5"' : ""} aria-describedby="${besch}">
+      ${hilfe ? `<p class="feld-hilfe" id="${id}-hilfe">${esc(hilfe)}</p>` : ""}<p class="feld-fehler" id="${id}-fehler"></p>
+    </div>`;
+}
+
+let eigeneAbmeldung = false;
+async function seiteKonto({ session, fehler, linkFehler, kamMitCode }) {
+  const app = document.getElementById("konto-app");
+  const nichtAngemeldet = (text, ansagen) => {
+    app.innerHTML = `<div class="bestaetigung">
+        <h2>Sie sind nicht angemeldet</h2>
+        <p>${esc(text)}</p>
+        <div class="knopfreihe mt-05">${knopfLink("anmelden.html", "Anmelden")}${knopfLink("registrieren.html", "Registrieren", "btn-hell-rand")}</div>
+      </div>`;
+    if (ansagen) ansage(text);
+  };
+  if (!session) {
+    const text = linkFehler ? kontoFehlerText({ code: linkFehler })
+      : kamMitCode ? "Ihre E-Mail-Adresse ist bestätigt. Der Link wurde aber in einem anderen Browser geöffnet. Bitte melden Sie sich an."
+      : fehler ? kontoFehlerText(fehler)
+      : "Bitte melden Sie sich an, um Ihr Kundenkonto zu sehen.";
+    nichtAngemeldet(text, Boolean(linkFehler || kamMitCode || fehler));
+    return;
+  }
+  // Abgelaufen oder in einem anderen Tab abgemeldet
+  document.addEventListener("bc:abgemeldet", () => {
+    if (!eigeneAbmeldung) nichtAngemeldet("Ihre Anmeldung ist abgelaufen oder Sie haben sich in einem anderen Fenster abgemeldet.", true);
+  });
+  if (kamMitCode) melde("Ihre E-Mail-Adresse ist bestätigt. Sie sind angemeldet.");
+
+  const user = session.user;
+  const meta = user.user_metadata || {};
+  const name = [meta.vorname, meta.nachname].filter((x) => typeof x === "string" && x.trim()).join(" ") || "nicht hinterlegt";
+  let daten = null, ladeFehler = null;
+  try { daten = await kontoDatenLaden(user.id); } catch (f) { ladeFehler = f; }
+  const person = daten && daten.person;
+  const kunde = person && person.kunde;
+  // Bestellungen gibt es erst mit Ansprechperson und Unternehmen
+  let bestellungen = [], bestellFehler = null;
+  if (person) { try { bestellungen = await bestellungenLaden(); } catch (f) { bestellFehler = f; } }
+  const bestellTeil = ladeFehler ? "" : bestellungenHtml(bestellungen, bestellFehler);
+  const adminTeil = daten && daten.admin
+    ? `<p class="hinweis-box mt-15">Sie haben die Rolle Admin. <a href="${BASIS}admin.html">Zur Verwaltung</a></p>` : "";
+
+  let teil;
+  if (ladeFehler) {
+    teil = `<div class="hinweis-box mt-15"><p>${esc(kontoFehlerText(ladeFehler))}</p><button class="btn btn-primaer mt-1" type="button" id="konto-neu">Erneut laden</button></div>`;
+  } else if (!daten.konto) {
+    teil = '<p class="hinweis-box mt-15">Ihr Kundenkonto ist noch nicht vollständig eingerichtet. Bitte wenden Sie sich an uns: [TELEFON], [E-MAIL].</p>';
+  } else if (!person) {
+    teil = '<p class="hinweis-box mt-15">Telefon und Adresse können Sie hier ändern, sobald Ihre erste Anfrage mit diesem Kundenkonto gespeichert ist. Demo: Anfragen werden noch nicht gespeichert.</p>';
+  } else {
+    teil = `<h2 class="mt-2" id="aendern-titel">Telefon und Adresse ändern</h2>
+      <div id="fehlerliste" class="fehlerliste mt-1" tabindex="-1" hidden><h2>Bitte prüfen Sie Ihre Angaben</h2><ul></ul></div>
+      <form id="konto-form" class="formular mt-1" novalidate aria-labelledby="aendern-titel">
+        <p class="demo-form-hinweis">Demo: Bitte keine echten Daten eingeben.</p>
+        <p>Alle Felder sind Pflichtfelder, außer sie sind als freiwillig markiert.</p>
+        <fieldset>
+          <legend>Telefon</legend>
+          ${feldHtml("k-telefon", "Telefonnummer", "tel", "tel", person.telefon, true)}
+        </fieldset>
+        <fieldset>
+          <legend>Rechnungsadresse</legend>
+          ${feldHtml("k-rech-strasse", "Straße und Hausnummer", "text", "billing address-line1", kunde.rechnung_strasse_hausnr)}
+          <div class="zwei-spalten">
+            ${feldHtml("k-rech-plz", "PLZ", "text", "billing postal-code", kunde.rechnung_plz)}
+            ${feldHtml("k-rech-ort", "Ort", "text", "billing address-level2", kunde.rechnung_ort)}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Firmensitz (freiwillig)</legend>
+          <p class="feld-hilfe">Nur nötig, wenn er von der Rechnungsadresse abweicht. Bitte alle drei Felder ausfüllen oder alle leer lassen.</p>
+          ${feldHtml("k-sitz-strasse", "Straße und Hausnummer", "text", "address-line1", kunde.sitz_strasse_hausnr, true)}
+          <div class="zwei-spalten">
+            ${feldHtml("k-sitz-plz", "PLZ", "text", "postal-code", kunde.sitz_plz, true)}
+            ${feldHtml("k-sitz-ort", "Ort", "text", "address-level2", kunde.sitz_ort, true)}
+          </div>
+        </fieldset>
+        <button class="btn btn-dunkel" type="submit">Änderungen speichern</button>
+      </form>`;
+  }
+
+  app.innerHTML = `<section class="summen konto-angaben" aria-labelledby="angaben-titel">
+      <h2 id="angaben-titel">Ihre Angaben</h2>
+      <dl>
+        <div><dt>Name</dt><dd>${esc(name)}</dd></div>
+        <div><dt>E-Mail-Adresse</dt><dd>${esc(user.email || "")}</dd></div>
+        ${kunde ? `<div><dt>Unternehmen</dt><dd>${esc(kunde.firmenname)}</dd></div>` : ""}
+      </dl>
+      <p class="klein-text">Name und E-Mail-Adresse ändern wir auf Wunsch für Sie: [TELEFON], [E-MAIL].</p>
+    </section>
+    ${adminTeil}
+    ${bestellTeil}
+    ${teil}
+    <div class="knopfreihe">
+      <button class="btn btn-hell-rand" type="button" id="abmelden">Abmelden</button>
+    </div>`;
+
+  const neu = document.getElementById("konto-neu");
+  if (neu) neu.addEventListener("click", () => location.reload());
+
+  // PDF je Bestellung aus den gespeicherten Angaben (Firma und Rechnungsadresse: aktueller Stand des Kontos)
+  app.querySelectorAll("[data-pdf]").forEach((knopf) => {
+    knopf.addEventListener("click", () => {
+      const z = bestellungen[Number(knopf.dataset.pdf)];
+      if (!z) return;
+      const sto = z.standort || {}, ap = z.ansprechperson || {};
+      anfragePdfLaden({
+        nummer: z.bestellnummer, datum: z.erstellt_am, gespeichert: true,
+        firma: kunde ? kunde.firmenname : "", branche: kunde && kunde.branche ? kunde.branche.bezeichnung : "",
+        anrede: ap.anrede || "", ansprechperson: ap.name || name, email: ap.email || user.email || "", telefon: ap.telefon || "",
+        rechnung: { strasse: kunde ? kunde.rechnung_strasse_hausnr : "", plz: kunde ? kunde.rechnung_plz : "", ort: kunde ? kunde.rechnung_ort : "" },
+        standort: { strasse: sto.strasse_hausnr || "", plz: sto.plz || "", ort: sto.ort || "" },
+        parkplaetze: sto.anzahl_parkplaetze != null ? String(sto.anzahl_parkplaetze) : "", malo: sto.malo_id || "", melo: sto.melo_id || "",
+        modell: z.modell ? z.modell.bezeichnung : "", nachricht: z.nachricht || "",
+        positionen: (z.bestellposition || []).filter((p) => p.produkt && SHOP_ARTEN[p.produkt.slug])
+          .map((p) => ({ slug: p.produkt.slug, name: p.produkt.name, art: SHOP_ARTEN[p.produkt.slug], menge: p.menge }))
+      });
+    });
+  });
+
+  // Abmelden: Anmeldung beim Server beenden; ohne Verbindung wenigstens in diesem Browser
+  const abmelden = document.getElementById("abmelden");
+  abmelden.addEventListener("click", async () => {
+    if (abmelden.getAttribute("aria-disabled") === "true") return;
+    abmelden.setAttribute("aria-disabled", "true");
+    eigeneAbmeldung = true;
+    try {
+      const { error } = await mitFrist(sb().auth.signOut());
+      if (error) await sb().auth.signOut({ scope: "local" });
+    } catch (f) {
+      await sb().auth.signOut({ scope: "local" });
+    }
+    kontoKopf(false);
+    kontoErgebnis(app, "Sie sind abgemeldet.", "Auf diesem Gerät ist keine Anmeldung mehr gespeichert.",
+      `<p class="textlinks">${knopfLink("index.html", "Zur Startseite")} ${knopfLink("anmelden.html", "Wieder anmelden", "btn-hell-rand")}</p>`);
+    melde("Sie sind abgemeldet.", null, { stumm: true });
+  });
+
+  if (!person) return;
+  // Firmensitz: alle drei Felder oder keines
+  const sitzLeer = () => ["k-sitz-strasse", "k-sitz-plz", "k-sitz-ort"].every((id) => feldWert(id).trim() === "");
+  kontoFormular(document.getElementById("konto-form"), [
+    ["k-telefon", (v) => v.trim() === "" || TELEFON_MUSTER.test(v.trim()), "Telefon – Telefonnummer: Bitte nur Ziffern, Leerzeichen, +, /, ( ) oder - verwenden (6 bis 20 Zeichen)."],
+    ["k-rech-strasse", (v) => v.trim() !== "", "Rechnungsadresse – Straße und Hausnummer: Bitte ausfüllen."],
+    ["k-rech-plz", (v) => PLZ_MUSTER.test(v.trim()), "Rechnungsadresse – PLZ: Bitte genau 5 Ziffern eingeben, z. B. 97070."],
+    ["k-rech-ort", (v) => v.trim() !== "", "Rechnungsadresse – Ort: Bitte ausfüllen."],
+    ["k-sitz-strasse", (v) => sitzLeer() || v.trim() !== "", "Firmensitz – Straße und Hausnummer: Bitte ergänzen oder den Firmensitz ganz leer lassen."],
+    ["k-sitz-plz", (v) => sitzLeer() || PLZ_MUSTER.test(v.trim()), "Firmensitz – PLZ: Bitte genau 5 Ziffern eingeben oder den Firmensitz ganz leer lassen."],
+    ["k-sitz-ort", (v) => sitzLeer() || v.trim() !== "", "Firmensitz – Ort: Bitte ergänzen oder den Firmensitz ganz leer lassen."]
+  ], async () => {
+    const leerZuNull = (id) => feldWert(id).trim() || null;
+    // Die Zugriffsregeln lassen nur die eigene Ansprechperson und das eigene Unternehmen zu
+    const r1 = await mitFrist(sb().from("ansprechperson").update({ telefon: leerZuNull("k-telefon") })
+      .eq("ansprechperson_id", person.ansprechperson_id).select("ansprechperson_id"));
+    if (r1.error) throw abfrageFehler(r1);
+    if (!r1.data || !r1.data.length) throw { code: "42501" };
+    const r2 = await mitFrist(sb().from("kunde").update({
+      rechnung_strasse_hausnr: feldWert("k-rech-strasse").trim(), rechnung_plz: feldWert("k-rech-plz").trim(), rechnung_ort: feldWert("k-rech-ort").trim(),
+      sitz_strasse_hausnr: leerZuNull("k-sitz-strasse"), sitz_plz: leerZuNull("k-sitz-plz"), sitz_ort: leerZuNull("k-sitz-ort")
+    }).eq("kunde_id", kunde.kunde_id).select("kunde_id"));
+    if (r2.error) throw Object.assign(abfrageFehler(r2), { teil: "Das Telefon ist gespeichert, die Adressen nicht:" });
+    if (!r2.data || !r2.data.length) throw { code: "42501", teil: "Das Telefon ist gespeichert, die Adressen nicht:" };
+    melde("Ihre Änderungen sind gespeichert.");
+  });
+}
+
+/* Seite „Verwaltung“ (admin.html): nur Rolle ADMIN. Produkte mit Preis und „im Shop“ ändern,
+   Konten und Bestellungen lesen. Die Datenbank prüft die Rolle selbst (Zugriffsregeln, Funktionen);
+   die Seite zeigt Nicht-Admins nur „Kein Zugriff“. */
+const heuteUtc = () => new Date().toISOString().slice(0, 10);   // „heute“ wie in der Datenbank (UTC)
+// Fehler der Datenbank: eigene deutsche Meldungen der Funktionen und Trigger direkt zeigen
+function adminFehlerText(f) {
+  const code = (f && f.code) || "";
+  if (code === "PGRST202") return "Die Datenbank ist noch nicht auf Version 9. Bitte schema.sql im SQL Editor ausführen.";
+  if ((code === "22023" || code === "P0001" || code === "42501") && f.message) return f.message;
+  return kontoFehlerText(f);
+}
+function preisAktuell(preise, tag) {
+  return (preise || []).filter((x) => x.gueltig_ab <= tag && (!x.gueltig_bis || x.gueltig_bis >= tag))
+    .sort((x, y) => (x.gueltig_ab < y.gueltig_ab ? 1 : -1))[0] || null;
+}
+const preisGeplant = (preise, tag) => (preise || []).filter((x) => x.gueltig_ab > tag).sort((x, y) => (x.gueltig_ab > y.gueltig_ab ? 1 : -1))[0] || null;
+const PREIS_MUSTER = /^\d{1,9}([.,]\d{1,2})?$/;
+
+async function adminProdukteLaden() {
+  const [p, s] = await Promise.all([
+    mitFrist(sb().from("produkt")
+      .select("produkt_id,slug,name,ist_aktiv,produkttyp(code,bezeichnung),produkt_preis(produkt_preis_id,preis_netto,gueltig_ab,gueltig_bis)")
+      .order("produkt_id")),
+    mitFrist(sb().from("v_shop_produkte").select("slug,preis_netto"))
+  ]);
+  if (p.error) throw abfrageFehler(p);
+  if (s.error) throw abfrageFehler(s);
+  const shopPreis = new Map((s.data || []).map((r) => [r.slug, r.preis_netto]));
+  return (p.data || []).map((r) => ({ ...r, shopPreis: shopPreis.get(r.slug) }));
+}
+
+function adminProduktHtml(pr) {
+  const tag = heuteUtc();
+  const typ = pr.produkttyp ? pr.produkttyp.code : "";
+  const id = pr.produkt_id;
+  const akt = preisAktuell(pr.produkt_preis, tag);
+  const plan = preisGeplant(pr.produkt_preis, tag);
+  const kombi = typ === "KOMBINATION";
+  let preisInfo;
+  if (kombi) preisInfo = pr.shopPreis != null ? `${esc(euro.format(pr.shopPreis))} netto (Summe der Bestandteile)` : "Summe der Bestandteile (derzeit nicht im Shop)";
+  else preisInfo = akt ? `${esc(euro.format(akt.preis_netto))} netto, gültig seit ${esc(datumText(akt.gueltig_ab))}` : "kein gültiger Preis";
+  if (plan) preisInfo += `<br>Geplant: ${esc(euro.format(plan.preis_netto))} netto ab ${esc(datumText(plan.gueltig_ab))}`;
+  const preisFelder = kombi
+    ? `<p class="feld-hilfe">Eine Kombination hat keinen eigenen Preis. Ändern Sie die Preise der Bestandteile (Ladesäule, Speicher-Kabinett).</p>`
+    : `<div class="zwei-spalten">
+          <div class="feld">
+            <label for="ap-preis-${id}">Neuer Preis netto in Euro <span class="pflicht">(leer = unverändert)</span></label>
+            <input id="ap-preis-${id}" type="text" inputmode="decimal" autocomplete="off" aria-describedby="ap-preis-${id}-fehler ap-preis-${id}-hilfe">
+            <p class="feld-hilfe" id="ap-preis-${id}-hilfe">z. B. 31000 oder 31000,50</p><p class="feld-fehler" id="ap-preis-${id}-fehler"></p>
+          </div>
+          <div class="feld">
+            <label for="ap-ab-${id}">Gültig ab</label>
+            <input id="ap-ab-${id}" type="date" min="${tag}" value="${tag}" aria-describedby="ap-ab-${id}-fehler ap-ab-${id}-hilfe">
+            <p class="feld-hilfe" id="ap-ab-${id}-hilfe">Frühestens heute. Der alte Preis endet am Vortag.</p><p class="feld-fehler" id="ap-ab-${id}-fehler"></p>
+          </div>
+        </div>`;
+  const baustein = typ === "SPEICHER" ? '<p class="feld-hilfe">Baustein für Kombinationen, nicht einzeln im Shop.</p>' : "";
+  return `<article class="bestell-karte admin-produkt" id="ap-${id}" aria-labelledby="ap-titel-${id}">
+      <h3 id="ap-titel-${id}">${esc(pr.name)}</h3>
+      <dl>
+        <div><dt>Typ</dt><dd>${esc(pr.produkttyp ? pr.produkttyp.bezeichnung : "")}</dd></div>
+        <div><dt>Preis</dt><dd>${preisInfo}</dd></div>
+        <div><dt>Im Shop</dt><dd>${pr.ist_aktiv ? "ja" : "nein"}</dd></div>
+      </dl>
+      ${baustein}
+      <div id="ap-fehler-${id}" class="fehlerliste mt-1" tabindex="-1" hidden><h2>Bitte prüfen Sie Ihre Angaben</h2><ul></ul></div>
+      <form class="formular mt-1" id="ap-form-${id}" novalidate aria-label="${esc(pr.name)} ändern">
+        <p class="demo-form-hinweis">Demo: Bitte keine echten Daten eingeben.</p>
+        ${preisFelder}
+        <div class="check">
+          <input type="checkbox" id="ap-aktiv-${id}"${pr.ist_aktiv ? " checked" : ""}>
+          <label for="ap-aktiv-${id}">Im Shop anbieten</label>
+        </div>
+        <button class="btn btn-dunkel" type="submit">Änderungen speichern</button>
+      </form>
+    </article>`;
+}
+
+function adminProduktBinden(pr, neuZeichnen) {
+  const id = pr.produkt_id;
+  const kombi = pr.produkttyp && pr.produkttyp.code === "KOMBINATION";
+  const regeln = kombi ? [] : [
+    [`ap-preis-${id}`, (v) => v.trim() === "" || PREIS_MUSTER.test(v.trim()), `${pr.name} – Neuer Preis: Bitte nur Ziffern, höchstens zwei Nachkommastellen (z. B. 31000,50), ohne Tausenderpunkte.`],
+    [`ap-ab-${id}`, (v) => feldWert(`ap-preis-${id}`).trim() === "" || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= heuteUtc()), `${pr.name} – Gültig ab: Bitte ein Datum ab heute wählen.`]
+  ];
+  kontoFormular(document.getElementById(`ap-form-${id}`), regeln, async () => {
+    const meldungen = [];
+    const aktivNeu = document.getElementById(`ap-aktiv-${id}`).checked;
+    const preisText = kombi ? "" : feldWert(`ap-preis-${id}`).trim();
+    if (aktivNeu === pr.ist_aktiv && !preisText) throw { code: "nichts" };
+    if (aktivNeu !== pr.ist_aktiv) {
+      const r = await mitFrist(sb().from("produkt").update({ ist_aktiv: aktivNeu }).eq("produkt_id", id).select("produkt_id,ist_aktiv"));
+      if (r.error) throw abfrageFehler(r);
+      // Prüfen, ob wirklich genau eine Zeile geändert wurde (die Zugriffsregeln melden sonst keinen Fehler)
+      if (!r.data || r.data.length !== 1 || r.data[0].ist_aktiv !== aktivNeu) throw { code: "42501", message: "Nichts geändert: Dafür fehlt die Berechtigung." };
+      meldungen.push(aktivNeu ? "jetzt im Shop" : "aus dem Shop genommen");
+    }
+    if (preisText) {
+      const preis = Number(preisText.replace(",", "."));
+      const ab = feldWert(`ap-ab-${id}`);
+      const r = await mitFrist(sb().rpc("admin_preis_aendern", { p_produkt_id: id, p_preis_netto: preis, p_gueltig_ab: ab }));
+      if (r.error) throw Object.assign(abfrageFehler(r), meldungen.length ? { teil: `${pr.name}: ${meldungen.join(", ")}. Der Preis wurde nicht geändert:` } : {});
+      if (!r.data) throw { code: "42501", message: "Nichts geändert: Es wurde kein neuer Preiszeitraum angelegt." };
+      meldungen.push(`neuer Preis ${euro.format(preis)} netto ab ${datumText(ab)}`);
+    }
+    await neuZeichnen(id, `Gespeichert: ${pr.name}, ${meldungen.join(", ")}.`);
+  }, document.getElementById(`ap-fehler-${id}`), (f) => (f && f.code === "nichts" ? "Es gibt keine Änderung zum Speichern." : adminFehlerText(f)));
+}
+
+function tabelleHtml(titelId, titel, kopf, zeilen, leerText) {
+  if (!zeilen.length) return `<p>${esc(leerText)}</p>`;
+  return `<div class="tabelle-rahmen" role="region" aria-labelledby="${titelId}" tabindex="0">
+      <table class="admin-tabelle"><caption class="sr-only">${esc(titel)}</caption>
+        <thead><tr>${kopf.map((k) => `<th scope="col">${esc(k)}</th>`).join("")}</tr></thead>
+        <tbody>${zeilen.map((z) => `<tr>${z.map((zelle) => `<td>${zelle}</td>`).join("")}</tr>`).join("")}</tbody>
+      </table>
+    </div>`;
+}
+
+async function seiteAdmin({ session, fehler }) {
+  const app = document.getElementById("admin-app");
+  const keinZugriff = (text) => {
+    app.innerHTML = `<div class="bestaetigung">
+        <h2 id="ergebnis-titel">Kein Zugriff</h2>
+        <p>${esc(text)}</p>
+        <p class="textlinks">${knopfLink("index.html", "Zur Startseite")}${session ? "" : " " + knopfLink("anmelden.html", "Anmelden", "btn-hell-rand")}</p>
+      </div>`;
+    ansage(`Kein Zugriff. ${text}`);
+  };
+  if (!session) { keinZugriff(fehler ? kontoFehlerText(fehler) : "Diese Seite ist nur für die Verwaltung. Bitte melden Sie sich mit einem Admin-Konto an."); return; }
+  let daten;
+  try { daten = await kontoDatenLaden(session.user.id); } catch (f) { keinZugriff(kontoFehlerText(f)); return; }
+  if (!daten.admin) { keinZugriff("Diese Seite ist nur für die Rolle Admin. Ihr Konto hat diese Rolle nicht."); return; }
+
+  let produkte = [], konten = [], bestellungen = [];
+  const ladeFehler = [];
+  const [rp, rk, rb] = await Promise.allSettled([
+    adminProdukteLaden(),
+    mitFrist(sb().rpc("admin_konten")),
+    mitFrist(sb().from("v_bestellung_uebersicht").select("*").order("erstellt_am", { ascending: false }))
+  ]);
+  if (rp.status === "fulfilled") produkte = rp.value; else ladeFehler.push(`Produkte: ${adminFehlerText(rp.reason)}`);
+  if (rk.status === "fulfilled" && !rk.value.error) konten = rk.value.data || [];
+  else ladeFehler.push(`Konten: ${adminFehlerText(rk.status === "fulfilled" ? abfrageFehler(rk.value) : rk.reason)}`);
+  if (rb.status === "fulfilled" && !rb.value.error) bestellungen = rb.value.data || [];
+  else ladeFehler.push(`Bestellungen: ${adminFehlerText(rb.status === "fulfilled" ? abfrageFehler(rb.value) : rb.reason)}`);
+
+  const rolleText = (c) => (c === "ADMIN" ? "Admin" : c === "BESTELLER" ? "Kunde" : c || "");
+  const kontenZeilen = konten.map((k) => [
+    esc(k.email || ""), esc([k.vorname, k.nachname].filter(Boolean).join(" ") || k.ansprechperson || ""),
+    esc(rolleText(k.rolle)), esc(k.firmenname || "noch keine Anfrage"), esc(k.ort || ""), esc(datumText(k.erstellt_am))
+  ]);
+  const bestellZeilen = bestellungen.map((b) => [
+    esc(b.bestellnummer), esc(datumText(b.erstellt_am)), esc(b.firmenname), esc(b.ansprechperson) + (b.ist_gast ? " (Gast)" : ""),
+    esc(b.standort), esc(b.modell), b.status ? `${esc(b.status)}<br><span class="klein-text">seit ${esc(datumText(b.status_seit))}</span>` : "noch ohne Status",
+    esc(b.zustaendiger_mitarbeiter || "nicht zugewiesen")
+  ]);
+
+  app.innerHTML = `${ladeFehler.length ? `<div class="fehlerliste" tabindex="-1" id="admin-ladefehler"><h2>Nicht alles konnte geladen werden</h2><ul>${ladeFehler.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
+    <nav class="textlinks" aria-label="Bereiche der Verwaltung"><a href="#produkte-titel">Produkte (${produkte.length})</a> <a href="#konten-titel">Konten (${konten.length})</a> <a href="#bestellungen-titel">Bestellungen (${bestellungen.length})</a></nav>
+    <section aria-labelledby="produkte-titel">
+      <h2 class="mt-2" id="produkte-titel" tabindex="-1">Produkte</h2>
+      <p class="klein-text">Ein neuer Preis legt einen neuen Zeitraum an; der laufende Preis endet am Vortag. Alte Preise bleiben unverändert. Alle Preise netto, Demo-Preise.</p>
+      <div id="admin-produkte">${produkte.map(adminProduktHtml).join("")}</div>
+    </section>
+    <section aria-labelledby="konten-titel">
+      <h2 class="mt-2" id="konten-titel" tabindex="-1">Konten</h2>
+      <p class="klein-text">Nur lesen. Die Rolle wird im SQL Editor vergeben. Ort: Firmensitz, sonst Rechnungsort.</p>
+      ${tabelleHtml("konten-titel", "Alle Konten", ["E-Mail", "Name", "Rolle", "Unternehmen", "Ort", "Seit"], kontenZeilen, "Noch keine Konten.")}
+    </section>
+    <section aria-labelledby="bestellungen-titel">
+      <h2 class="mt-2" id="bestellungen-titel" tabindex="-1">Bestellungen</h2>
+      ${tabelleHtml("bestellungen-titel", "Alle Bestellungen", ["Nummer", "Datum", "Unternehmen", "Ansprechperson", "Standort", "Modell", "Status", "Zuständig"], bestellZeilen, "Noch keine Bestellungen.")}
+    </section>`;
+  if (ladeFehler.length) { document.getElementById("admin-ladefehler").focus(); melde("Nicht alles konnte geladen werden. Die Liste steht oben."); }
+
+  // Eine Produktkarte nach dem Speichern neu laden und neu zeichnen (zeigt den Stand der Datenbank)
+  async function neuZeichnen(id, text) {
+    let frisch;
+    try { frisch = (await adminProdukteLaden()).find((x) => x.produkt_id === id); } catch (f) { frisch = null; }
+    if (!frisch) { melde(`${text} Die Anzeige konnte nicht aktualisiert werden, bitte Seite neu laden.`); return; }
+    const alt = document.getElementById(`ap-${id}`);
+    alt.outerHTML = adminProduktHtml(frisch);
+    adminProduktBinden(frisch, neuZeichnen);
+    const titel = document.getElementById(`ap-titel-${id}`);
+    titel.setAttribute("tabindex", "-1");
+    titel.focus();
+    melde(text);
+  }
+  produkte.forEach((pr) => adminProduktBinden(pr, neuZeichnen));
+}
+
+const KONTO_START = {
+  "anmelden.html": seiteAnmelden, "registrieren.html": seiteRegistrieren,
+  "passwort-vergessen.html": seiteVergessen, "passwort-neu.html": seitePasswortNeu, "konto.html": seiteKonto,
+  "admin.html": seiteAdmin
+};
+
+// Adresse nach einem Link aus der E-Mail aufräumen (Code und Fehler nicht in Verlauf und Lesezeichen)
+function linkAufraeumen() {
+  if (["code", "error", "error_code", "error_description"].some((k) => START_PARAMETER.has(k))) {
+    history.replaceState(null, "", location.pathname);
+  }
+}
+
+async function anmeldungStarten() {
+  const seitenStart = KONTO_START[SEITE];
+  if (!dbEingerichtet() || !window.supabase) {
+    kontoKopf(false);
+    if (seitenStart) kontoNichtEingerichtet();
+    return;
+  }
+  // Sofort aus dem Speicher anzeigen, danach von Supabase bestätigen lassen
+  kontoKopf(Boolean(lokalerSpeicher.getItem(ANMELDE_SCHLUESSEL)));
+  const client = sb();
+  client.auth.onAuthStateChange((ereignis, s) => {
+    kontoKopf(Boolean(s));
+    if (ereignis === "SIGNED_OUT") document.dispatchEvent(new CustomEvent("bc:abgemeldet"));
+  });
+  let session = null, fehler = null;
+  try {
+    const r = await mitFrist(client.auth.getSession());
+    session = r.data.session;
+    fehler = r.error;
+  } catch (f) {
+    fehler = f;
+  }
+  // Gespeicherte Anmeldung beim Server bestätigen lassen; ungültige oder abgelaufene im Browser löschen
+  if (session) {
+    try {
+      const u = await mitFrist(client.auth.getUser());
+      const st = u.error && u.error.status;
+      if (u.error && (st === 401 || st === 403 || ["bad_jwt", "session_not_found", "user_not_found", "refresh_token_not_found"].includes(u.error.code))) {
+        await client.auth.signOut({ scope: "local" });
+        session = null;
+        fehler = { code: "session_not_found" };
+      }
+    } catch (f) { /* keine Verbindung: Anmeldung vorerst behalten */ }
+  }
+  kontoKopf(Boolean(session));
+  linkAufraeumen();
+  if (seitenStart) seitenStart({
+    session, fehler,
+    linkFehler: START_PARAMETER.get("error_code") || START_PARAMETER.get("error"),
+    kamMitCode: START_PARAMETER.has("code")
+  });
+}
+
 /* 12. Daten laden (am Ende, damit alle Abschnitte oben auf „bc:daten“ hören) */
 datenLaden(false);
+anmeldungStarten();

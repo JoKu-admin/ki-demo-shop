@@ -12,10 +12,10 @@
   <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261203e">
   <script src="js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
-  <script src="js/supabase-config.js" defer></script>
-  <script src="js/app.js" defer></script>
+  <script src="js/supabase-config.js?v=20261203e" defer></script>
+  <script src="js/app.js?v=20261203e" defer></script>
 </head>
 <body>
 
@@ -44,6 +44,11 @@
           <li><a href="kontakt.html">Kontakt</a></li>
         </ul>
       </nav>
+
+      <a class="konto-link" href="anmelden.html" data-konto-link>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="konto-text" data-konto-text>Anmelden</span>
+      </a>
 
       <a class="korb-link" href="warenkorb.html">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>
@@ -80,11 +85,10 @@
             <li><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 4a12 12 0 1 0 0 24 12 12 0 0 0 0-24zM16 9v7l5 3" fill="none" stroke="#3A606E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Lieferzeit im Angebot</strong>Mit Liefer- und Bauzeit</span></li>
             <li><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M20 4a7 7 0 0 0-6 10L5 23a3 3 0 0 0 4 4l9-9a7 7 0 0 0 10-6l-4 3-4-1-1-4z" fill="none" stroke="#3A606E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Service dazu</strong>Wartung auf Wunsch</span></li>
           </ul>
-          <p class="info-links"><a href="faq.html#angebot">So läuft die Anfrage ab</a> <a href="faq.html#lieferung">Lieferung und Zahlung</a> <a href="loesungen.html#service">Service</a></p>
           <p class="info-privat">Der Shop richtet sich an Unternehmen. Sie sind Privatperson? <a href="kontakt.html">Schreiben Sie uns.</a></p>
         </div>
         </section>
-        <p class="hinweis-box mt-2">Demo: Alle Produkte sind Beispiele. Der Warenkorb ist eine unverbindliche Anfrage, es wird nichts gesendet.</p>
+        <p class="demo-hinweis mt-2">Demo: Alle Produkte sind Beispiele. Der Warenkorb ist eine unverbindliche Anfrage, es wird nichts gesendet.</p>
         <div class="mt-2">
         <section class="kategorie" id="mit-speicher" aria-labelledby="mit-speicher-titel">
           <h2 id="mit-speicher-titel">Mit Batteriespeicher</h2>
@@ -143,6 +147,22 @@
         </div>
       </div>
     </div>
+    <section class="abschnitt sek-weiss" aria-labelledby="produkt-faq-titel">
+      <div class="wrap">
+        <h2 id="produkt-faq-titel" class="titel-abschnitt mb-15">Häufige Fragen zu den Produkten</h2>
+        <div class="faq-liste">
+            <details class="aufklapp"><summary>Was kostet eine Ladestation?</summary><div class="aufklapp-inhalt"><p>Beispiele (Demo-Preise je Ladesäule, inkl. 19 % MwSt.): Einzel-Ladesäule <span data-db-slug="dc-ladesaeule-150-kw" data-db="brutto">35.700,00 €</span>, Einzel-Ladesäule mit Speicher <span data-db-slug="dc-ladesaeule-150-kw-speicher" data-db="brutto">71.400,00 €</span>, Doppel-Ladesäule <span data-db-slug="dc-doppel-ladesaeule-150-kw" data-db="brutto">71.400,00 €</span>, Doppel-Ladesäule mit 125-kWh-Speicher <span data-db-slug="dc-doppel-ladesaeule-150-kw-speicher" data-db="brutto">142.800,00 €</span>. Die genauen Preise je Modell stehen bei den Produkten.</p><p>Nicht enthalten sind Dienstleistungen wie Installation, Anmeldung beim Netzbetreiber und Sonstiges (zum Beispiel EZA-Regler, Kabel). Diese Kosten hängen vom Standort ab und folgen mit dem Angebot.</p></div></details>
+            <details class="aufklapp"><summary>Wie viele Ladesäulen kann ich anfragen?</summary><div class="aufklapp-inhalt"><p>Bis zu 10 je Produkt. Für größere Projekte schreiben Sie uns über das <a href="kontakt.html">Kontaktformular</a>.</p></div></details>
+            <details class="aufklapp"><summary>Warum ein Batteriespeicher?</summary><div class="aufklapp-inhalt"><p>Der Speicher lädt sich langsam aus dem Niederspannungsnetz und gibt die Energie beim Schnellladen ab. So puffert er Leistungsspitzen.</p></div></details>
+            <details class="aufklapp"><summary>Wie groß ist der Speicher?</summary><div class="aufklapp-inhalt"><p>Je zwei Einzel-Ladesäulen teilen sich ein 125-kWh-Kabinett. Eine einzelne Säule erhält 60 kWh. Beispiel: 3 Säulen = 125 + 60 = 185 kWh. Doppel-Ladesäulen mit Speicher haben je 125 kWh.</p></div></details>
+            <details class="aufklapp"><summary>Wann reicht eine Säule ohne Speicher?</summary><div class="aufklapp-inhalt"><p>Wenn Ihr Netzanschluss genug Leistung hat. Das prüfen wir vor Ort.</p></div></details>
+            <details class="aufklapp"><summary>Welche Autos können laden?</summary><div class="aufklapp-inhalt"><p>[STECKERTYP UND KOMPATIBILITÄT ERGÄNZEN]</p></div></details>
+            <details class="aufklapp"><summary>Wie lange dauert die Lieferung?</summary><div class="aufklapp-inhalt"><p>Auf Anfrage. Liefer- und Bauzeit stehen im Angebot.</p></div></details>
+            <details class="aufklapp"><summary>Wie bezahle ich?</summary><div class="aufklapp-inhalt"><p>Nach Angebot und Auftrag per Rechnung. Die Zahlungsfrist im Angebot beträgt 30 Tage ohne Abzug nach Beauftragung. Im Shop wird nichts bezahlt.</p></div></details>
+        </div>
+        <p class="mt-15"><a class="mehr" href="faq.html">Alle Fragen und Antworten<span aria-hidden="true"> →</span></a></p>
+      </div>
+    </section>
   </main>
 
   <!-- ===== FUSS (auf allen Seiten gleich) ===== -->
@@ -177,7 +197,7 @@
       </div>
 
       <p class="fuss-hinweis">
-        Demo-Entwurf, rechtlich prüfen lassen.<br>
+        <span class="demo-marke">Demo-Entwurf, rechtlich prüfen lassen.</span><br>
         Anbieter: BESSCharger GmbH, [ADRESSE], Würzburg, [TELEFON], [E-MAIL]
       </p>
     </div>

@@ -12,8 +12,10 @@
   <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css">
-  <script src="js/app.js" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=20261203e">
+  <script src="js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
+  <script src="js/supabase-config.js?v=20261203e" defer></script>
+  <script src="js/app.js?v=20261203e" defer></script>
 </head>
 <body>
 
@@ -43,6 +45,11 @@
         </ul>
       </nav>
 
+      <a class="konto-link" href="anmelden.html" data-konto-link>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="konto-text" data-konto-text>Anmelden</span>
+      </a>
+
       <a class="korb-link" href="warenkorb.html">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>
         <span class="korb-text">Warenkorb</span>
@@ -63,19 +70,20 @@
       <div class="wrap">
         <nav class="brotkrumen" aria-label="Seitenpfad"><ol><li><a href="index.html">Startseite</a></li><li aria-current="page">Datenschutzerklärung</li></ol></nav>
         <h1>Datenschutzerklärung</h1>
-        <p class="lead">Welche Daten wir verarbeiten und warum. Demo-Entwurf, rechtlich prüfen lassen.</p>
+        <p class="lead">Welche Daten wir verarbeiten und warum. <span class="demo-marke">Demo-Entwurf, rechtlich prüfen lassen.</span></p>
         
       </div>
     </section>
     <div class="abschnitt sek-weiss">
       <div class="wrap">
-        <div class="rechtstext"><p class="hinweis-box">Demo-Entwurf mit Platzhaltern. Vor einem echten Betrieb anwaltlich prüfen lassen.</p>
+        <div class="rechtstext"><p class="demo-hinweis">Demo-Entwurf mit Platzhaltern. Vor einem echten Betrieb anwaltlich prüfen lassen.</p>
           <h2>Kurz erklärt</h2>
           <ul>
             <li>Wir erheben nur Daten, die für Ihre Anfrage nötig sind.</li>
             <li>Keine Cookies, kein Tracking, keine Werbung, keine Schriften oder Dienste von fremden Servern.</li>
             <li>Ihr Warenkorb liegt nur in Ihrem Browser und wird nach der Anfrage gelöscht.</li>
-            <li>Demo: In dieser Demo wird nichts gesendet und nichts gespeichert.</li>
+            <li>Wenn Sie ein Kundenkonto anlegen, bleibt Ihre Anmeldung bis zum Abmelden in Ihrem Browser gespeichert.</li>
+            <li>Demo: Anfrage und Kontaktformular senden keine E-Mails. Gespeichert werden nur Kundenkonten und die Anfragen angemeldeter Kunden (Abschnitte 4 und 4a).</li>
           </ul>
           <h2>1. Verantwortlicher</h2>
           <p>BESSCharger GmbH, [ADRESSE], [PLZ] Würzburg, [TELEFON], [E-MAIL]</p>
@@ -85,8 +93,12 @@
           <h2>3. Warenkorb im Browser (sessionStorage)</h2>
           <p>Damit Ihr Warenkorb beim Seitenwechsel erhalten bleibt, speichern wir Produkt und Anzahl im Speicher Ihres Browsers. Keine personenbezogenen Daten, keine Übertragung an uns. Gelöscht beim Schließen des Tabs oder nach dem Absenden. Technisch notwendig (§ 25 Abs. 2 Nr. 2 TDDDG), keine Einwilligung nötig.</p>
           <h2>4. Anfrage</h2>
-          <p>Für Ihre Anfrage verarbeiten wir: Unternehmen, Ansprechperson, E-Mail, Telefon (freiwillig), Rechnungsadresse (Straße, PLZ, Ort), Standort (Straße, PLZ, Ort), Branche, auf Wunsch Lieferadresse sowie Marktlokations- und Messlokations-ID (freiwillig), Anzahl Parkplätze (freiwillig), Modell, Nachricht (freiwillig) und die angefragten Produkte. Zweck: Angebot erstellen und Rückfragen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Maßnahmen). Speicherdauer: [DAUER]; bei Auftrag nach Handels- und Steuerrecht.</p>
-          <p>Ein Kundenkonto ist in Vorbereitung. Die Hinweise dazu ergänzen wir vor dem Start.</p>
+          <p>Für Ihre Anfrage verarbeiten wir: Unternehmen, Branche, Anrede (freiwillig), Ansprechperson, E-Mail, Telefon (freiwillig), Rechnungsadresse (Straße, PLZ, Ort), Standort der Ladeinfrastruktur (Straße, PLZ, Ort; dorthin wird auch geliefert), Marktlokations- und Messlokations-ID (freiwillig), Anzahl Parkplätze (freiwillig), Modell, Nachricht (freiwillig) und die angefragten Produkte. Zweck: Angebot erstellen und Rückfragen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Maßnahmen). Speicherdauer: [DAUER]; bei Auftrag nach Handels- und Steuerrecht.</p>
+          <p>Sind Sie angemeldet, speichern wir die Anfrage mit diesen Angaben in Ihrem Kundenkonto (Supabase, Frankfurt, siehe 4a); Sie sehen sie danach unter „Mein Konto“. Ohne Anmeldung speichern wir nichts. In beiden Fällen erzeugt Ihr Browser eine PDF der Anfrage; sie wird nur auf Ihrem Gerät erstellt und nicht an uns übertragen.</p>
+          <h2>4a. Kundenkonto und Anmeldung</h2>
+          <p>Für ein Kundenkonto verarbeiten wir Vorname, Nachname, E-Mail-Adresse und Ihr Passwort (nur verschlüsselt als Prüfwert gespeichert). Wenn Ihrem Konto bereits ein Unternehmen zugeordnet ist, können Sie dort Telefon und Adressen ändern. Zweck: Anmeldung und Verwaltung Ihrer Angaben. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Speicherdauer: bis zur Löschung des Kontos, [DAUER PRÜFEN].</p>
+          <p>Kundenkonto, Produktdaten und Preise liegen bei [Supabase, NAME UND ADRESSE DES ANBIETERS] in einem Rechenzentrum in Frankfurt am Main (Auftragsverarbeitung nach Art. 28 DSGVO, [VERTRAG PRÜFEN]). Beim Laden von Seiten mit Preisen und bei der Anmeldung wird dabei Ihre IP-Adresse übertragen. E-Mails zur Bestätigung und zum Zurücksetzen des Passworts verschickt [ANBIETER PRÜFEN].</p>
+          <p>Damit Sie beim Seitenwechsel angemeldet bleiben, speichern wir nach der Anmeldung einen Anmeldeschlüssel im Speicher Ihres Browsers (localStorage, Eintrag „bc-anmeldung“). Er wird beim Abmelden gelöscht. Technisch notwendig (§ 25 Abs. 2 Nr. 2 TDDDG), keine Einwilligung nötig. Ohne Anmeldung wird dort nichts gespeichert.</p>
           <h2>5. Kontaktformular und E-Mail</h2>
           <p>Wenn Sie uns schreiben, verarbeiten wir Ihre Angaben, um die Anfrage zu beantworten. Rechtsgrundlage: Art. 6 Abs. 1 lit. b bzw. f DSGVO. Demo: Das Formular sendet nichts.</p>
           <h2>6. Weitergabe</h2>
@@ -131,11 +143,11 @@
       </nav>
 
       <div>
-        <p class="fuss-leitsatz">Preise auf Anfrage. Bilder teilweise KI-generiert.</p>
+        <p class="fuss-leitsatz">Alle Preise inkl. MwSt. (Demo-Preise). Bilder teilweise KI-generiert.</p>
       </div>
 
       <p class="fuss-hinweis">
-        Demo-Entwurf, rechtlich prüfen lassen.<br>
+        <span class="demo-marke">Demo-Entwurf, rechtlich prüfen lassen.</span><br>
         Anbieter: BESSCharger GmbH, [ADRESSE], Würzburg, [TELEFON], [E-MAIL]
       </p>
     </div>

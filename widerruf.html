@@ -12,8 +12,10 @@
   <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css">
-  <script src="js/app.js" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=20261203e">
+  <script src="js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
+  <script src="js/supabase-config.js?v=20261203e" defer></script>
+  <script src="js/app.js?v=20261203e" defer></script>
 </head>
 <body>
 
@@ -43,6 +45,11 @@
         </ul>
       </nav>
 
+      <a class="konto-link" href="anmelden.html" data-konto-link>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="konto-text" data-konto-text>Anmelden</span>
+      </a>
+
       <a class="korb-link" href="warenkorb.html">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>
         <span class="korb-text">Warenkorb</span>
@@ -69,7 +76,7 @@
     </section>
     <div class="abschnitt sek-weiss">
       <div class="wrap">
-        <div class="rechtstext"><p class="hinweis-box">Demo-Entwurf mit Platzhaltern. Vor einem echten Betrieb anwaltlich prüfen lassen.</p>
+        <div class="rechtstext"><p class="demo-hinweis">Demo-Entwurf mit Platzhaltern. Vor einem echten Betrieb anwaltlich prüfen lassen.</p>
           <h2>Hinweis zum Widerrufsrecht</h2>
           <p>Unser Angebot richtet sich ausschließlich an Unternehmen (§ 14 BGB). Das gesetzliche Widerrufsrecht für Verbraucher gilt daher nicht.</p>
           <p>Ihre Anfrage über den Warenkorb ist unverbindlich. Sie können sie jederzeit ohne Angabe von Gründen zurückziehen, solange kein Vertrag geschlossen ist: [E-MAIL].</p>
@@ -112,7 +119,7 @@
       </div>
 
       <p class="fuss-hinweis">
-        Demo-Entwurf, rechtlich prüfen lassen.<br>
+        <span class="demo-marke">Demo-Entwurf, rechtlich prüfen lassen.</span><br>
         Anbieter: BESSCharger GmbH, [ADRESSE], Würzburg, [TELEFON], [E-MAIL]
       </p>
     </div>

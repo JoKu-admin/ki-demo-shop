@@ -12,8 +12,10 @@
   <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css">
-  <script src="js/app.js" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=20261203e">
+  <script src="js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
+  <script src="js/supabase-config.js?v=20261203e" defer></script>
+  <script src="js/app.js?v=20261203e" defer></script>
 </head>
 <body>
 
@@ -43,6 +45,11 @@
         </ul>
       </nav>
 
+      <a class="konto-link" href="anmelden.html" data-konto-link>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="konto-text" data-konto-text>Anmelden</span>
+      </a>
+
       <a class="korb-link" href="warenkorb.html">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>
         <span class="korb-text">Warenkorb</span>
@@ -71,12 +78,63 @@
       <div class="wrap">
         <div class="rechtstext">
           <h2>Offene Stellen</h2>
-          <p>[STELLEN ERGÄNZEN – z. B. Projektleitung, Elektrofachkraft, Vertrieb]</p>
+          <p>Klicken Sie auf eine Stelle, um die Beschreibung zu öffnen.</p>
+          <p class="demo-hinweis">Demo: Alle drei Stellenanzeigen sind erfunden. Bitte keine Bewerbungsunterlagen oder echten Daten senden.</p>
+          <div class="stellen mt-1">
+          <details class="faq-ober" id="stelle-projektmanagement"><summary>Projektmanager (m/w/d)<span class="klein-text"> · Ladeinfrastruktur</span></summary>
+            <div class="aufklapp-inhalt">
+              <p class="demo-hinweis">Demo-Stellenanzeige (fiktiv): Diese Stelle ist nicht ausgeschrieben.</p>
+              <h3>Wer wir sind</h3>
+              <p>Die BESSCharger GmbH aus Würzburg baut und betreibt DC-Schnellladesäulen mit Batteriespeicher für Unternehmen: im Lebensmitteleinzelhandel, in Hotels, Fitnessstudios und an vielen anderen Orten, an denen Kunden verweilen. Wir sind ein junges Unternehmen (gegründet 2026) mit kurzen Wegen.</p>
+              <h3>Ihre Aufgaben</h3>
+              <ul class="liste-punkte"><li>Projekte von der Anfrage bis zur Übergabe steuern: Termine, Kosten, Qualität</li><li>Ansprechperson für Kunden, Netzbetreiber, Behörden und Bauunternehmen</li><li>Angebote, Bauzeitenpläne und Abnahmen vorbereiten</li><li>Zusammenarbeit mit Elektroingenieur und Elektrikern im Team</li></ul>
+              <h3>Das bringen Sie mit</h3>
+              <ul class="liste-punkte"><li>Abgeschlossenes Studium (z. B. Wirtschaftsingenieurwesen) oder vergleichbare Erfahrung</li><li>Erfahrung im Projektmanagement, gern im Bau- oder Energiebereich</li><li>Strukturierte Arbeitsweise und sicheres Auftreten</li><li>Führerschein Klasse B</li></ul>
+              <h3>Wir bieten</h3>
+              <ul class="liste-punkte"><li>Mitarbeit in einem wachsenden Markt: Ladeinfrastruktur und Batteriespeicher</li><li>Kurze Entscheidungswege und ein kleines Team</li><li>Einarbeitung durch die Geschäftsführung</li><li>Weiterbildung zu Ladetechnik und Speichern</li><li>[WEITERE LEISTUNGEN, nur zutreffende Angaben]</li></ul>
+              <h3>Eckdaten</h3>
+              <ul class="liste-punkte"><li>Standort: Würzburg, Einsätze in unseren Regionen (Erfurt, Frankfurt, Nürnberg, Stuttgart)</li><li>Vollzeit, unbefristet</li><li>Beginn: [DATUM]</li><li>Gehalt: [GEHALTSSPANNE]</li></ul>
+              <h3>So bewerben Sie sich</h3>
+              <p>Bitte senden Sie Lebenslauf und kurzes Anschreiben an [E-MAIL]. Fragen beantwortet [NAME], [TELEFON].</p>
+            </div>
+          </details>
+          <details class="faq-ober" id="stelle-elektroingenieur"><summary>Elektroingenieur (m/w/d)<span class="klein-text"> · technische Ausarbeitung der Projekte</span></summary>
+            <div class="aufklapp-inhalt">
+              <p class="demo-hinweis">Demo-Stellenanzeige (fiktiv): Diese Stelle ist nicht ausgeschrieben.</p>
+              <h3>Wer wir sind</h3>
+              <p>Die BESSCharger GmbH aus Würzburg baut und betreibt DC-Schnellladesäulen mit Batteriespeicher für Unternehmen: im Lebensmitteleinzelhandel, in Hotels, Fitnessstudios und an vielen anderen Orten, an denen Kunden verweilen. Wir sind ein junges Unternehmen (gegründet 2026) mit kurzen Wegen.</p>
+              <h3>Ihre Aufgaben</h3>
+              <ul class="liste-punkte"><li>Technische Planung: Netzanschluss, Leistungsbedarf, Ladesäulen und Batteriespeicher</li><li>Auslegung der Speichergröße und der Anschlussleistung je Standort</li><li>Unterlagen für die Netzanmeldung und die Inbetriebnahme erstellen</li><li>Technische Begleitung der Elektriker auf der Baustelle</li></ul>
+              <h3>Das bringen Sie mit</h3>
+              <ul class="liste-punkte"><li>Studium der Elektrotechnik oder vergleichbare Qualifikation</li><li>Kenntnisse in Niederspannungsnetzen und Normen der Elektrotechnik</li><li>Interesse an Ladeinfrastruktur und Batteriespeichern</li><li>Führerschein Klasse B</li></ul>
+              <h3>Wir bieten</h3>
+              <ul class="liste-punkte"><li>Mitarbeit in einem wachsenden Markt: Ladeinfrastruktur und Batteriespeicher</li><li>Kurze Entscheidungswege und ein kleines Team</li><li>Einarbeitung durch die Geschäftsführung</li><li>Weiterbildung zu Ladetechnik und Speichern</li><li>[WEITERE LEISTUNGEN, nur zutreffende Angaben]</li></ul>
+              <h3>Eckdaten</h3>
+              <ul class="liste-punkte"><li>Standort: Würzburg, Einsätze in unseren Regionen (Erfurt, Frankfurt, Nürnberg, Stuttgart)</li><li>Vollzeit, unbefristet</li><li>Beginn: [DATUM]</li><li>Gehalt: [GEHALTSSPANNE]</li></ul>
+              <h3>So bewerben Sie sich</h3>
+              <p>Bitte senden Sie Lebenslauf und kurzes Anschreiben an [E-MAIL]. Fragen beantwortet [NAME], [TELEFON].</p>
+            </div>
+          </details>
+          <details class="faq-ober" id="stelle-elektriker"><summary>Elektriker (m/w/d)<span class="klein-text"> · Anschluss von Ladesäulen und Batteriespeichern</span></summary>
+            <div class="aufklapp-inhalt">
+              <p class="demo-hinweis">Demo-Stellenanzeige (fiktiv): Diese Stelle ist nicht ausgeschrieben.</p>
+              <h3>Wer wir sind</h3>
+              <p>Die BESSCharger GmbH aus Würzburg baut und betreibt DC-Schnellladesäulen mit Batteriespeicher für Unternehmen: im Lebensmitteleinzelhandel, in Hotels, Fitnessstudios und an vielen anderen Orten, an denen Kunden verweilen. Wir sind ein junges Unternehmen (gegründet 2026) mit kurzen Wegen.</p>
+              <h3>Ihre Aufgaben</h3>
+              <ul class="liste-punkte"><li>Ladesäulen und Batteriespeicher aufstellen und anschließen</li><li>Kabelwege, Verteilungen und Schutztechnik installieren</li><li>Prüfungen, Messungen und Dokumentation vor der Inbetriebnahme</li><li>Wartung und Störungsbehebung bei Kunden vor Ort</li></ul>
+              <h3>Das bringen Sie mit</h3>
+              <ul class="liste-punkte"><li>Abgeschlossene Ausbildung als Elektroniker oder Elektriker</li><li>Erfahrung in Installation und Prüfung elektrischer Anlagen</li><li>Selbstständige und sorgfältige Arbeitsweise</li><li>Führerschein Klasse B</li></ul>
+              <h3>Wir bieten</h3>
+              <ul class="liste-punkte"><li>Mitarbeit in einem wachsenden Markt: Ladeinfrastruktur und Batteriespeicher</li><li>Kurze Entscheidungswege und ein kleines Team</li><li>Einarbeitung durch die Geschäftsführung</li><li>Weiterbildung zu Ladetechnik und Speichern</li><li>[WEITERE LEISTUNGEN, nur zutreffende Angaben]</li></ul>
+              <h3>Eckdaten</h3>
+              <ul class="liste-punkte"><li>Standort: Würzburg, Einsätze in unseren Regionen (Erfurt, Frankfurt, Nürnberg, Stuttgart)</li><li>Vollzeit, unbefristet</li><li>Beginn: [DATUM]</li><li>Gehalt: [GEHALTSSPANNE]</li></ul>
+              <h3>So bewerben Sie sich</h3>
+              <p>Bitte senden Sie Lebenslauf und kurzes Anschreiben an [E-MAIL]. Fragen beantwortet [NAME], [TELEFON].</p>
+            </div>
+          </details>
+          </div>
           <h2>Initiativ bewerben</h2>
           <p>Sie passen zu uns, aber keine Stelle passt? Schreiben Sie uns über das <a href="kontakt.html">Kontaktformular</a>.</p>
-          <p class="hinweis-box">Demo: Bitte keine Bewerbungsunterlagen oder echten Daten senden. Das Formular sendet nichts.</p>
-          <h2>Was wir bieten</h2>
-          <p>[ANGEBOT FÜR MITARBEITENDE ERGÄNZEN – nur zutreffende Angaben]</p>
         </div>
       </div>
     </div>
@@ -114,7 +172,7 @@
       </div>
 
       <p class="fuss-hinweis">
-        Demo-Entwurf, rechtlich prüfen lassen.<br>
+        <span class="demo-marke">Demo-Entwurf, rechtlich prüfen lassen.</span><br>
         Anbieter: BESSCharger GmbH, [ADRESSE], Würzburg, [TELEFON], [E-MAIL]
       </p>
     </div>

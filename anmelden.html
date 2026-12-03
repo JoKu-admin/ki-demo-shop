@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://bswdefnrfyxptmvyazvp.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <title>Anmelden – BESSCharger GmbH (Demo)</title>
+  <meta name="description" content="Anmelden in Ihr Kundenkonto bei der BESSCharger GmbH (Demo).">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="img/favicon.ico" sizes="any">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css?v=20261203e">
+  <script src="js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
+  <script src="js/supabase-config.js?v=20261203e" defer></script>
+  <script src="js/app.js?v=20261203e" defer></script>
+</head>
+<body>
+
+  <!-- ===== KOPF (auf allen Seiten gleich) ===== -->
+  <div class="demo-leiste" role="note">
+    <strong>Demo-Page: keine echten Bestellungen</strong>
+    <span class="demo-rechts">Demo-Entwurf, rechtlich prüfen lassen</span>
+  </div>
+
+  <a class="sprunglink" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="kopf">
+    <div class="wrap kopf-innen">
+      <a class="logo" href="index.html" aria-label="BESSCharger GmbH, zur Startseite">
+        <img class="logo-zeichen" src="img/logo.svg" alt="" width="40" height="40">
+        <span class="logo-text"><span class="akzent">BESS</span>Charger</span>
+      </a>
+
+      <nav class="hauptnav" id="hauptnav" aria-label="Hauptnavigation">
+        <ul>
+          <li><a href="loesungen.html">Lösungen</a></li>
+          <li><a href="shop.html">Produkte</a></li>
+          <li><a href="ueber-uns.html">Über uns</a></li>
+          <li><a href="karriere.html">Karriere</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+          <li><a href="kontakt.html">Kontakt</a></li>
+        </ul>
+      </nav>
+
+      <a class="konto-link" href="anmelden.html" data-konto-link>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="konto-text" data-konto-text>Anmelden</span>
+      </a>
+
+      <a class="korb-link" href="warenkorb.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>
+        <span class="korb-text">Warenkorb</span>
+        <span class="korb-zahl"><span data-korb-zahl>0</span><span class="sr-only"> Ladesäulen</span></span>
+      </a>
+
+      <button class="nav-knopf" type="button" aria-expanded="false" aria-controls="hauptnav">
+        <span class="nav-knopf-text">Menü</span>
+        <span class="nav-knopf-balken" aria-hidden="true"></span>
+      </button>
+    </div>
+  </header>
+  <!-- ===== /KOPF ===== -->
+
+  <main id="inhalt">
+
+    <section class="seitenkopf">
+      <div class="wrap">
+        <nav class="brotkrumen" aria-label="Seitenpfad"><ol><li><a href="index.html">Startseite</a></li><li aria-current="page">Anmelden</li></ol></nav>
+        <h1>Anmelden</h1>
+        <p class="lead">Melden Sie sich mit Ihrem Kundenkonto an.</p>
+      </div>
+    </section>
+    <div class="abschnitt sek-weiss">
+      <div class="wrap">
+        <div id="konto-bereich" class="formular-schmal">
+          <noscript><p class="hinweis-box">Das Kundenkonto braucht JavaScript. Bitte aktivieren Sie JavaScript.</p></noscript>
+          <p class="hinweis-box">Das Kundenkonto ist für Unternehmen. Privatperson? Bitte nutzen Sie das <a href="kontakt.html">Kontaktformular</a>.</p>
+          <div id="fehlerliste" class="fehlerliste mt-15" tabindex="-1" hidden>
+            <h2>Bitte prüfen Sie Ihre Angaben</h2>
+            <ul></ul>
+          </div>
+          <form id="anmelden-form" class="formular mt-15" novalidate>
+            <p class="demo-form-hinweis">Demo: Bitte keine echten Daten eingeben.</p>
+            <p>Alle Felder sind Pflichtfelder.</p>
+              <div class="feld">
+                <label for="a-email">E-Mail-Adresse</label>
+                <input id="a-email" name="a-email" type="email" autocomplete="username" aria-describedby="a-email-fehler">
+                <p class="feld-fehler" id="a-email-fehler"></p>
+              </div>
+              <div class="feld">
+                <label for="a-passwort">Passwort</label>
+                <input id="a-passwort" name="a-passwort" type="password" autocomplete="current-password" aria-describedby="a-passwort-fehler">
+                <p class="feld-fehler" id="a-passwort-fehler"></p>
+              </div>
+              <div class="check">
+                <input type="checkbox" id="a-zeigen" data-passwort-zeigen="a-passwort">
+                <label for="a-zeigen">Passwort anzeigen</label>
+              </div>
+            <button class="btn btn-dunkel" type="submit">Anmelden</button>
+            <p class="textlinks"><a href="passwort-vergessen.html">Passwort vergessen?</a> <a href="registrieren.html">Neues Kundenkonto anlegen</a></p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== FUSS (auf allen Seiten gleich) ===== -->
+  <footer class="fuss">
+    <div class="wrap fuss-innen">
+      <div>
+        <a class="logo" href="index.html" aria-label="BESSCharger GmbH, zur Startseite">
+          <img class="logo-zeichen" src="img/logo.svg" alt="" width="40" height="40">
+          <span class="logo-text"><span class="akzent">BESS</span>Charger</span>
+        </a>
+        <p class="fuss-leitsatz">Laden, wo Ihre Kunden verweilen.</p>
+      </div>
+
+      <nav aria-label="Rechtliches und Hilfe">
+        <div class="fuss-spalten">
+          <ul class="fuss-liste">
+            <li><a href="karriere.html">Karriere</a></li>
+            <li><a href="kontakt.html">Kontakt</a></li>
+            <li><a href="impressum.html">Impressum</a></li>
+          </ul>
+          <ul class="fuss-liste">
+            <li><a href="faq.html">FAQ</a></li>
+            <li><a href="agb.html">AGB</a></li>
+            <li><a href="datenschutz.html">Datenschutz</a></li>
+            <li><a href="widerruf.html">Hinweis Widerruf</a></li>
+          </ul>
+        </div>
+      </nav>
+
+      <div>
+        <p class="fuss-leitsatz">Alle Preise inkl. MwSt. (Demo-Preise). Bilder teilweise KI-generiert.</p>
+      </div>
+
+      <p class="fuss-hinweis">
+        <span class="demo-marke">Demo-Entwurf, rechtlich prüfen lassen.</span><br>
+        Anbieter: BESSCharger GmbH, [ADRESSE], Würzburg, [TELEFON], [E-MAIL]
+      </p>
+    </div>
+  </footer>
+
+  <!-- Meldungen: #meldung wird vorgelesen, #toast ist sichtbar -->
+  <p id="meldung" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  <div class="toast" id="toast" hidden>
+    <p class="toast-text"></p>
+    <a class="toast-link" href="#" hidden></a>
+    <button class="toast-zu" type="button" aria-label="Meldung schließen">×</button>
+  </div>
+  <!-- ===== /FUSS ===== -->
+
+</body>
+</html>

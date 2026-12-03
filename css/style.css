@@ -25,6 +25,7 @@
   --weiss:  #FFFFFF;  /* Text auf Dunkel */
   --hell:   #F2F6EE;  /* heller Abschnitt */
   --fehler: #A4161A;  /* nur Fehlermeldungen auf Hell/Weiß */
+  --demo:   #D14710;  /* alle Demo-Hinweise, immer mit weißer Schrift (4,55 : 1); aus #FF5714 abgedunkelt */
 
   --schrift: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --demo-h: 36px;
@@ -93,7 +94,7 @@ svg text { font-family: inherit; }
   height: var(--demo-h);
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   padding-inline: clamp(.75rem, 3vw, 2rem);
-  background: var(--lime); color: var(--nacht);
+  background: var(--demo); color: var(--weiss);
   font-size: .8125rem; font-weight: 700; line-height: 1.2;
 }
 .demo-rechts { font-weight: 600; }
@@ -354,8 +355,9 @@ svg text { font-family: inherit; }
   .nav-knopf-balken::before { content: ""; position: absolute; top: 12px; }
   .kopf-innen { flex-wrap: wrap; }
   .hauptnav { flex-basis: 100%; order: 5; margin-left: 0; }
-  .korb-link { margin-left: auto; padding-inline: .75rem; }
-  .korb-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .konto-link { margin-left: auto; padding-inline: .6rem; }
+  .korb-link { padding-inline: .75rem; }
+  .korb-text, .konto-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .hauptnav ul { flex-direction: column; gap: 0; padding-bottom: 1rem; }
   .hauptnav a { display: block; padding: .8rem 0; font-size: 1.1rem; }
   .js .hauptnav { display: none; }
@@ -374,7 +376,7 @@ svg text { font-family: inherit; }
 /* Tablet quer: Navigation sichtbar, Platz sparen (Name bleibt für Screenreader im aria-label) */
 .hauptnav a { white-space: nowrap; }
 @media (min-width: 821px) and (max-width: 1240px) {
-  .kopf .logo-text, .korb-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .kopf .logo-text, .korb-text, .konto-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .hauptnav ul { gap: 1.1rem; }
 }
 
@@ -405,6 +407,14 @@ html { scroll-padding-top: calc(var(--demo-h) + 90px); }
 }
 .korb-link:hover, .korb-link[aria-current="page"] { background: rgba(183, 255, 79, .14); }
 .korb-link svg { width: 22px; height: 22px; flex: none; }
+/* Konto: gleiche Form wie der Warenkorb, damit beide als Bedienelemente des Kopfs erkennbar sind */
+.konto-link {
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; min-width: 44px; padding: .4rem .9rem;
+  border: 2px solid var(--lime); border-radius: 999px; color: var(--weiss);
+  font-weight: 700; text-decoration: none; white-space: nowrap; transition: background-color var(--t-schnell);
+}
+.konto-link:hover, .konto-link[aria-current="page"] { background: rgba(183, 255, 79, .14); }
+.konto-link svg { width: 22px; height: 22px; flex: none; }
 .korb-zahl {
   display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 .35rem;
   border-radius: 999px; background: var(--lime); color: var(--nacht); font-size: .85rem; font-weight: 800;
@@ -503,7 +513,7 @@ details.aufklapp summary::-webkit-details-marker { display: none; }
 details.aufklapp summary::after { content: "+"; font-size: 1.5rem; line-height: 1; }
 details.aufklapp[open] summary::after { content: "–"; }
 .aufklapp-inhalt { display: grid; gap: .6rem; padding-bottom: 1rem; }
-.aufklapp-inhalt a, .rechtstext a, .info-kachel a, .summen a, .formular a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+.aufklapp-inhalt a:not(.btn), .rechtstext a:not(.btn), .info-kachel a:not(.btn), .summen a:not(.btn), .formular a:not(.btn) { color: inherit; font-weight: 600; text-underline-offset: 3px; }
 .daten-tabelle { width: 100%; border-collapse: collapse; font-size: .95rem; }
 .daten-tabelle caption { margin-bottom: .4rem; text-align: left; font-weight: 700; }
 .daten-tabelle th, .daten-tabelle td { padding: .5rem .4rem; border-bottom: 1px solid var(--hell); text-align: left; vertical-align: top; }
@@ -514,7 +524,7 @@ details.aufklapp[open] summary::after { content: "–"; }
 .formular { display: grid; gap: 1.5rem; }
 .formular fieldset { display: grid; gap: 1rem; margin: 0; padding: 1.25rem; border: 2px solid var(--hell); border-radius: var(--radius); }
 .formular legend { padding: 0 .4rem; font-size: 1.15rem; font-weight: 800; }
-.feld { display: grid; gap: .35rem; }
+.feld { display: grid; gap: .35rem; align-content: start; }  /* oben bündig, auch neben Feldern mit Hinweistext */
 .feld label { font-weight: 700; }
 .feld input, .feld select, .feld textarea {
   width: 100%; min-height: 48px; padding: .65rem .8rem;
@@ -543,7 +553,7 @@ details.aufklapp[open] summary::after { content: "–"; }
 .fehlerliste h2 { margin-bottom: .5rem; color: var(--fehler); font-size: 1.1rem; }
 .fehlerliste ul { display: grid; gap: .25rem; padding-left: 1.25rem; list-style: disc; }
 .fehlerliste a { color: var(--nacht); font-weight: 700; }
-.demo-form-hinweis { padding: .8rem 1rem; border-radius: 12px; background: var(--lime); color: var(--nacht); font-weight: 700; }
+.demo-form-hinweis { padding: .8rem 1rem; border-radius: 12px; background: var(--demo); color: var(--weiss); font-weight: 700; }
 
 /* Fortschritt Warenkorb → Kasse → Bestätigung */
 .fortschritt ol { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; counter-reset: schritt; }
@@ -612,9 +622,6 @@ details.aufklapp[open] summary::after { content: "–"; }
 /* =========================================================
    9. BESSCharger: Fotos, Speicher-Anzeige, Szene, FAQ
    ========================================================= */
-/* Button „Demo-Bestellung“: weiße Schrift auf Nacht */
-.btn-anfrage { background: var(--nacht); color: var(--weiss); }
-.btn-anfrage:hover { box-shadow: 0 10px 26px rgba(22, 12, 40, .35); }
 
 /* Foto mit Hinweis (KI-generiert) */
 .foto { margin: 0; display: grid; gap: .5rem; }
@@ -793,3 +800,64 @@ details.faq-ober > .faq-fragen { padding: 0 0 1rem .75rem; border-left: 3px soli
 .db-status p { margin: 0; flex: 1 1 18rem; }
 .db-nicht-verfuegbar { margin-top: .5rem; font-weight: 700; color: var(--fehler); }
 .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; box-shadow: none; transform: none; }
+
+/* Kundenkonto: schmale Formulare (kurze Zeilen lesen sich leichter), Zweit-Button für helle Flächen */
+.formular-schmal { max-width: 34rem; }
+.btn-hell-rand { border-color: var(--nacht); background: transparent; color: var(--nacht); }
+.btn-hell-rand:hover { background: var(--hell); }
+.konto-angaben dd { overflow-wrap: anywhere; }
+/* Sehr schmale Handys (bis 380 px): weniger Innenabstand, damit der Kopf einzeilig bleibt (Zielgröße bleibt ≥ 44 px) */
+@media (max-width: 380px) {
+  .kopf-innen { gap: .45rem; }
+  .konto-link { padding-inline: .5rem; }
+  .korb-link { padding-inline: .55rem; }
+  .js .nav-knopf { padding-inline: .8rem; gap: .45rem; }
+}
+/* Übernommene Werte (z. B. Standort = Rechnungsadresse): heller Hintergrund zeigt „schreibgeschützt“ */
+.feld input[readonly] { background: var(--hell); }
+/* Konto im Kopf nur als Symbol (das Wort ragte über den Button); Name bleibt für Screenreader, Tooltip über title */
+.konto-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.konto-link { justify-content: center; padding: .4rem; min-width: 48px; }
+@media (max-width: 380px) { .konto-link { min-width: 44px; padding: .4rem; } }
+/* Mein Konto: eine Karte je Bestellung */
+.bestell-karte { margin-top: 1rem; padding: 1.25rem; border: 2px solid var(--hell); border-radius: var(--radius); }
+.bestell-karte h3 { font-size: 1.15rem; margin-bottom: .6rem; }
+.bestell-karte dl { display: grid; gap: .5rem; }
+.bestell-karte dl div { display: grid; grid-template-columns: 9rem 1fr; gap: .75rem; }
+.bestell-karte dt { font-weight: 700; }
+.bestell-karte dd { overflow-wrap: anywhere; }
+@media (max-width: 480px) { .bestell-karte dl div { grid-template-columns: 1fr; gap: .1rem; } }
+/* Verwaltung: breite Tabellen scrollen in ihrem Rahmen (per Tastatur erreichbar), nicht die ganze Seite */
+.tabelle-rahmen { overflow-x: auto; margin-top: 1rem; border: 2px solid var(--hell); border-radius: var(--radius); }
+.tabelle-rahmen:focus-visible { outline: 3px solid var(--nacht); outline-offset: 2px; }
+.admin-tabelle { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.admin-tabelle th, .admin-tabelle td { padding: .6rem .75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--hell); }
+.admin-tabelle th { background: var(--hell); color: var(--nacht); white-space: nowrap; }
+.admin-tabelle td { overflow-wrap: anywhere; min-width: 7rem; }
+/* Demo-Hinweise einheitlich (Entscheidung 03.12.2026): Orange #D14710, weiße Schrift */
+.demo-hinweis { padding: .8rem 1rem; border-radius: 12px; background: var(--demo); color: var(--weiss); font-weight: 700; }
+.demo-hinweis:empty { display: none; }
+.demo-hinweis a, .demo-marke a { color: var(--weiss); text-decoration: underline; text-underline-offset: 3px; }
+.demo-marke { display: inline-block; padding: .1rem .5rem; border-radius: 6px; background: var(--demo); color: var(--weiss); font-weight: 700; }
+.badge.demo-marke { background: var(--demo); color: var(--weiss); border-color: var(--demo); }
+.btn-demo { background: var(--demo); color: var(--weiss); }
+.btn-demo:hover { box-shadow: 0 10px 26px rgba(209, 71, 16, .35); }
+.btn-demo:focus-visible { outline-color: var(--nacht); }
+/* Startseite: die drei Hero-Buttons stehen in einer Zeile oder untereinander, nie 2 + 1
+   (Container-Abfrage auf die Textspalte, damit es von der Spaltenbreite abhängt, nicht vom Fenster) */
+.hero-text { container-type: inline-size; container-name: herotext; }
+.hero .knopfreihe { flex-wrap: nowrap; }
+.hero .knopfreihe .btn { padding-inline: 1.15rem; white-space: nowrap; }
+@container herotext (max-width: 33rem) {
+  .hero .knopfreihe { flex-direction: column; align-items: stretch; }
+  .hero .knopfreihe .btn { width: 100%; }
+}
+/* Einsatzorte: feste Spaltenzahl, damit jede Reihe voll ist (12 Kacheln: 4 × 3, 3 × 4, 2 × 6, 1 × 12) */
+.kacheln-dunkel, .branchen-raster { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 1000px) { .kacheln-dunkel, .branchen-raster { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 720px)  { .kacheln-dunkel, .branchen-raster { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 440px)  { .kacheln-dunkel, .branchen-raster { grid-template-columns: 1fr; } }
+/* Ablauf mit 4 Schritten: 4 nebeneinander, darunter 2 × 2, auf dem Handy untereinander */
+.schritte { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 1000px) { .schritte { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px)  { .schritte { grid-template-columns: 1fr; } }

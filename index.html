@@ -12,10 +12,10 @@
   <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261203e">
   <script src="js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
-  <script src="js/supabase-config.js" defer></script>
-  <script src="js/app.js" defer></script>
+  <script src="js/supabase-config.js?v=20261203e" defer></script>
+  <script src="js/app.js?v=20261203e" defer></script>
 </head>
 <body>
 
@@ -44,6 +44,11 @@
           <li><a href="kontakt.html">Kontakt</a></li>
         </ul>
       </nav>
+
+      <a class="konto-link" href="anmelden.html" data-konto-link>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="konto-text" data-konto-text>Anmelden</span>
+      </a>
 
       <a class="korb-link" href="warenkorb.html">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>
@@ -199,13 +204,13 @@
     <section class="abschnitt sek-nacht" id="branchen" aria-labelledby="branchen-titel">
       <div class="wrap">
         <header class="abschnitt-kopf" data-reveal>
-          <p class="eyebrow">Branchen</p>
+          <p class="eyebrow">Einsatzorte</p>
           <h2 id="branchen-titel">Für Orte, an denen Kunden bleiben</h2>
           <p class="unter">Ab etwa 30 Minuten Verweildauer und vielen Kunden am Tag lohnt sich Schnellladen.</p>
         </header>
-        <ul class="kacheln-dunkel"><li class="kachel" data-reveal><h3>Lebensmittel­einzelhandel</h3><p>Laden während des Wocheneinkaufs.</p></li><li class="kachel" data-reveal><h3>Einzelhandel</h3><p>Mehr Gründe für einen Besuch.</p></li><li class="kachel" data-reveal><h3>Fitnessstudios</h3><p>Training und Laden in einer Stunde.</p></li><li class="kachel" data-reveal><h3>Hotels</h3><p>Laden über Nacht oder beim Essen.</p></li><li class="kachel" data-reveal><h3>Baumärkte</h3><p>Laden, während die Kunden planen.</p></li>
+        <ul class="kacheln-dunkel"><li class="kachel" data-reveal><h3>Lebensmittel&shy;einzelhandel</h3><p>Laden während des Wocheneinkaufs.</p></li><li class="kachel" data-reveal><h3>Einzelhandel</h3><p>Mehr Gründe für einen Besuch.</p></li><li class="kachel" data-reveal><h3>Drogerie&shy;märkte</h3><p>Laden beim Einkauf für den Alltag.</p></li><li class="kachel" data-reveal><h3>Bäckereien und Cafés</h3><p>Laden bei Kaffee und Frühstück.</p></li><li class="kachel" data-reveal><h3>Einkaufs&shy;zentren</h3><p>Laden während des Bummels.</p></li><li class="kachel" data-reveal><h3>Baumärkte</h3><p>Laden, während die Kunden planen.</p></li><li class="kachel" data-reveal><h3>Fitness&shy;studios</h3><p>Training und Laden in einer Stunde.</p></li><li class="kachel" data-reveal><h3>Hotels</h3><p>Laden über Nacht oder beim Essen.</p></li><li class="kachel" data-reveal><h3>Wasch&shy;salons</h3><p>Laden, während die Wäsche läuft.</p></li><li class="kachel" data-reveal><h3>Arztpraxen, MVZ und Physio&shy;therapie</h3><p>Laden während des Termins.</p></li><li class="kachel" data-reveal><h3>Kranken&shy;häuser und Kliniken</h3><p>Laden für Besuch und Personal.</p></li><li class="kachel" data-reveal><h3>Autohäuser</h3><p>Laden bei Beratung und Werkstatt.</p></li>
         </ul>
-        <p class="mt-15"><a class="mehr" href="loesungen.html#branchen">Alle Branchen<span aria-hidden="true"> →</span></a></p>
+        <p class="mt-15"><a class="mehr" href="loesungen.html#branchen">Alle Einsatzorte<span aria-hidden="true"> →</span></a></p>
       </div>
     </section>
 
@@ -255,12 +260,13 @@
       <div class="wrap">
         <header class="abschnitt-kopf" data-reveal>
           <p class="eyebrow">Ablauf</p>
-          <h2 id="ablauf-titel">In drei Schritten zur Ladestation</h2>
+          <h2 id="ablauf-titel">In vier Schritten zur Ladestation</h2>
         </header>
         <ol class="schritte">
-          <li class="schritt" data-reveal><span class="nummer" aria-hidden="true">1</span><svg class="schritt-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect x="8" y="12" width="36" height="24" rx="8" fill="none" class="s-lime" stroke-width="3.5"/><path d="M20 36l-4 10 12-10" fill="none" class="s-lime" stroke-width="3.5" stroke-linejoin="round"/><rect x="30" y="30" width="26" height="18" rx="6" class="f-teal"/></svg><h3>Gespräch und Standortcheck</h3><p>Wir prüfen Fläche, Netzanschluss und das passende Modell.</p></li>
-          <li class="schritt" data-reveal><span class="nummer" aria-hidden="true">2</span><svg class="schritt-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect x="24" y="14" width="18" height="40" rx="5" fill="none" class="s-lime" stroke-width="3.5"/><rect x="29" y="20" width="8" height="8" rx="2" class="f-teal"/><path d="M10 54h44" class="s-lime" stroke-width="3.5" stroke-linecap="round"/></svg><h3>Planung und Bau</h3><p>Genehmigung, Bau und Inbetriebnahme aus einer Hand.</p></li>
-          <li class="schritt" data-reveal><span class="nummer" aria-hidden="true">3</span><svg class="schritt-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M40 10a12 12 0 0 0-11 16L12 43a5 5 0 0 0 7 7l17-17a12 12 0 0 0 16-11l-7 5-7-2-2-7z" fill="none" class="s-lime" stroke-width="3.5" stroke-linejoin="round"/></svg><h3>Betrieb und Service</h3><p>Ihre Kunden laden. Wir warten die Anlage auf Wunsch.</p></li>
+          <li class="schritt" data-reveal><span class="nummer" aria-hidden="true">1</span><svg class="schritt-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M8 12h7l6 26h26l6-18H18" fill="none" class="s-lime" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="48" r="4" class="f-teal"/><circle cx="43" cy="48" r="4" class="f-teal"/></svg><h3>Anfrage stellen</h3><p>Produkte wählen und unverbindlich anfragen, mit oder ohne Kundenkonto.</p></li>
+          <li class="schritt" data-reveal><span class="nummer" aria-hidden="true">2</span><svg class="schritt-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect x="8" y="12" width="36" height="24" rx="8" fill="none" class="s-lime" stroke-width="3.5"/><path d="M20 36l-4 10 12-10" fill="none" class="s-lime" stroke-width="3.5" stroke-linejoin="round"/><rect x="30" y="30" width="26" height="18" rx="6" class="f-teal"/></svg><h3>Gespräch und Standortcheck</h3><p>Wir prüfen Fläche, Netzanschluss und das passende Modell.</p></li>
+          <li class="schritt" data-reveal><span class="nummer" aria-hidden="true">3</span><svg class="schritt-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect x="24" y="14" width="18" height="40" rx="5" fill="none" class="s-lime" stroke-width="3.5"/><rect x="29" y="20" width="8" height="8" rx="2" class="f-teal"/><path d="M10 54h44" class="s-lime" stroke-width="3.5" stroke-linecap="round"/></svg><h3>Planung und Bau</h3><p>Genehmigung, Bau und Inbetriebnahme aus einer Hand.</p></li>
+          <li class="schritt" data-reveal><span class="nummer" aria-hidden="true">4</span><svg class="schritt-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M40 10a12 12 0 0 0-11 16L12 43a5 5 0 0 0 7 7l17-17a12 12 0 0 0 16-11l-7 5-7-2-2-7z" fill="none" class="s-lime" stroke-width="3.5" stroke-linejoin="round"/></svg><h3>Betrieb und Service</h3><p>Ihre Kunden laden. Wir warten die Anlage auf Wunsch.</p></li>
         </ol>
       </div>
     </section>
@@ -310,7 +316,7 @@
           <h2 id="kontakt-titel">Ihr Parkplatz hat Potenzial.</h2>
           <p class="unter">Sprechen Sie mit uns über Ihren Standort.</p>
           <a class="btn btn-dunkel" href="kontakt.html">Zum Kontaktformular</a>
-          <p class="klein">Demo: Bitte keine echten Daten eingeben.</p>
+          <p class="klein"><span class="demo-marke">Demo: Bitte keine echten Daten eingeben.</span></p>
         </div>
         <dl class="kontakt-daten">
           <div><dt>Firma</dt><dd>BESSCharger GmbH</dd></div>
@@ -354,7 +360,7 @@
       </div>
 
       <p class="fuss-hinweis">
-        Demo-Entwurf, rechtlich prüfen lassen.<br>
+        <span class="demo-marke">Demo-Entwurf, rechtlich prüfen lassen.</span><br>
         Anbieter: BESSCharger GmbH, [ADRESSE], Würzburg, [TELEFON], [E-MAIL]
       </p>
     </div>
