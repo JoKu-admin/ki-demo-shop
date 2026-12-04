@@ -12,10 +12,10 @@
   <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=20261203e">
+  <link rel="stylesheet" href="css/style.css?v=20261204e">
   <script src="js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
-  <script src="js/supabase-config.js?v=20261203e" defer></script>
-  <script src="js/app.js?v=20261203e" defer></script>
+  <script src="js/supabase-config.js?v=20261204e" defer></script>
+  <script src="js/app.js?v=20261204e" defer></script>
 </head>
 <body>
 
@@ -80,7 +80,8 @@
           <h2>Kurz erklärt</h2>
           <ul>
             <li>Wir erheben nur Daten, die für Ihre Anfrage nötig sind.</li>
-            <li>Keine Cookies, kein Tracking, keine Werbung, keine fremden Schriften. Einziger externer Dienst ist unsere Datenbank bei Supabase (Rechenzentrum Frankfurt, Abschnitt 4a).</li>
+            <li>Keine Werbung, keine fremden Schriften, keine Drittanbieter. Einziger externer Dienst ist unsere Datenbank bei Supabase (Rechenzentrum Frankfurt, Abschnitt 4a).</li>
+            <li>Eine eigene Statistik zählt mit Ihrer Einwilligung, wie der Shop genutzt wird; ohne Einwilligung nur anonyme Seitenaufrufe. Keine Namen, keine E-Mail-Adressen, 30 Tage (Abschnitt 4b). Widerruf jederzeit über „Cookie-Einstellungen“ unten auf jeder Seite.</li>
             <li>Ihr Warenkorb liegt nur in Ihrem Browser und wird nach der Anfrage gelöscht.</li>
             <li>Wenn Sie ein Kundenkonto anlegen, bleibt Ihre Anmeldung bis zum Abmelden in Ihrem Browser gespeichert.</li>
             <li>Demo: Anfrage und Kontaktformular senden keine E-Mails. Gespeichert werden nur Kundenkonten und die Anfragen angemeldeter Kunden (Abschnitte 4 und 4a).</li>
@@ -100,6 +101,27 @@
           <p>Für ein Kundenkonto verarbeiten wir Vorname, Nachname, E-Mail-Adresse und Ihr Passwort (nur verschlüsselt als Prüfwert gespeichert). Wenn Ihrem Konto bereits ein Unternehmen zugeordnet ist, können Sie dort Telefon und Adressen ändern. Zweck: Anmeldung und Verwaltung Ihrer Angaben. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Speicherdauer: bis zur Löschung des Kontos, [DAUER PRÜFEN].</p>
           <p>Kundenkonto, Produktdaten und Preise liegen bei [Supabase, NAME UND ADRESSE DES ANBIETERS] in einem Rechenzentrum in Frankfurt am Main (Auftragsverarbeitung nach Art. 28 DSGVO, [VERTRAG PRÜFEN]). Beim Laden von Seiten mit Preisen und bei der Anmeldung wird dabei Ihre IP-Adresse übertragen. E-Mails zur Bestätigung und zum Zurücksetzen des Passworts verschickt [ANBIETER PRÜFEN].</p>
           <p>Damit Sie beim Seitenwechsel angemeldet bleiben, speichern wir nach der Anmeldung einen Anmeldeschlüssel im Speicher Ihres Browsers (localStorage, Eintrag „bc-anmeldung“). Er wird beim Abmelden gelöscht. Technisch notwendig (§ 25 Abs. 2 Nr. 2 TDDDG), keine Einwilligung nötig. Ohne Anmeldung wird dort nichts gespeichert.</p>
+          <h2 id="statistik">4b. Statistik (nur mit Einwilligung, Ausnahme: anonyme Seitenaufrufe)</h2>
+          <p><strong>Zweck:</strong> Wir möchten verstehen, wie unser Shop genutzt wird, um ihn zu verbessern: welche Seiten und Produkte gefragt sind, wie viele Besucher etwas in den Warenkorb legen und wo Anfragen abbrechen. Die Messung bauen wir selbst; es gibt <strong>keine Drittanbieter</strong> (kein Google Analytics, keine Werbenetzwerke).</p>
+          <p><strong>Mit Ihrer Einwilligung</strong> (Banner „Statistik erlauben“) speichern wir eine zufällige Sitzungsnummer im Speicher Ihres Browsers (sessionStorage, „bc-statistik-sitzung“). Damit fassen wir die Seitenaufrufe einer Sitzung zusammen. Erfasst werden: welche Seite (nur der Pfad, ohne Parameter), welches Produkt, Anzahl und Warenwert netto beim Warenkorb, dass das Anfrageformular begonnen und eine Anfrage gesendet wurde (ohne Inhalt und ohne Anfragenummer), PDF-Download, Kontaktformular gesendet (ohne Inhalt), Registrierung oder Anmeldung (ohne Konto-ID), Herkunft (direkt, Suchmaschine, andere Website), Gerätetyp (Handy, Tablet, Desktop nach Fensterbreite), Nutzergruppe (Besucher, Kunde, Administrator; keine Kennung) und der Zeitpunkt. Rechtsgrundlage: Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).</p>
+          <p><strong>Ohne Einwilligung</strong> zählen wir nur anonym, welche Seite aufgerufen wurde, und Ihre Entscheidung im Banner. Dabei wird nichts in Ihrem Browser gespeichert oder ausgelesen und keine Sitzungsnummer gebildet. Rechtsgrundlage: berechtigtes Interesse an einer einfachen Reichweitenmessung (Art. 6 Abs. 1 lit. f DSGVO) [PRÜFEN]. Sendet Ihr Browser das Signal „Do Not Track“ oder „Global Privacy Control“, zählen wir ohne Ihre Einwilligung nichts, fragen Sie aber trotzdem.</p>
+          <p><strong>Nicht erfasst</strong> werden Namen, E-Mail-Adressen, Telefonnummern, Adressen, Formulareingaben, Ihre Konto-ID und Ihre IP-Adresse (die Datenbank sieht sie technisch beim Abruf, speichert sie aber nicht in der Statistik). Automatisierte Zugriffe (Bots) werten wir nicht aus.</p>
+          <p><strong>Empfänger und Ort:</strong> Die Einträge liegen in unserer Datenbank bei [Supabase, NAME UND ADRESSE DES ANBIETERS] im Rechenzentrum Frankfurt am Main (Auftragsverarbeitung, siehe 4a; Drittland siehe 6). Lesen dürfen nur die Administratoren der BESSCharger GmbH, und nur zusammengefasste Zahlen, keine einzelnen Einträge.</p>
+          <p><strong>Speicherdauer:</strong> Statistik-Einträge 30 Tage, danach werden sie automatisch gelöscht. Ihre Entscheidung im Banner speichern wir 6 Monate im Browser (localStorage, „bc-einwilligung“); danach oder bei einer neuen Fassung dieser Erklärung fragen wir erneut.</p>
+          <p><strong>Widerruf:</strong> Sie können Ihre Einwilligung jederzeit ohne Nachteile widerrufen: Button „Cookie-Einstellungen“ unten auf jeder Seite, dann „Nur notwendige“. Die Sitzungsnummer wird sofort gelöscht. Die Rechtmäßigkeit der Verarbeitung bis zum Widerruf bleibt unberührt. Die Einwilligung ist freiwillig; der Shop funktioniert ohne sie genauso. Es gibt keine automatisierte Entscheidung und kein Profiling.</p>
+          <div class="tabelle-rahmen" role="region" aria-labelledby="statistik" tabindex="0">
+            <table class="admin-tabelle">
+              <caption class="sr-only">Speicher-Einträge mit Zweck und Laufzeit</caption>
+              <thead><tr><th scope="col">Eintrag</th><th scope="col">Ort</th><th scope="col">Zweck</th><th scope="col">Laufzeit</th><th scope="col">Notwendig</th></tr></thead>
+              <tbody>
+                <tr><td>bc-einwilligung</td><td>Browser (localStorage)</td><td>Ihre Entscheidung merken</td><td>6 Monate</td><td>ja</td></tr>
+                <tr><td>bc-statistik-sitzung</td><td>Browser (sessionStorage)</td><td>Seitenaufrufe einer Sitzung zusammenfassen</td><td>bis der Tab geschlossen wird, spätestens 30 Minuten ohne Aktivität</td><td>nein, nur mit Einwilligung</td></tr>
+                <tr><td>bc-warenkorb</td><td>Browser (sessionStorage)</td><td>Warenkorb</td><td>bis der Tab geschlossen wird</td><td>ja</td></tr>
+                <tr><td>bc-anmeldung</td><td>Browser (localStorage)</td><td>angemeldet bleiben</td><td>bis zur Abmeldung</td><td>ja, nur bei Anmeldung</td></tr>
+                <tr><td>Statistik-Einträge</td><td>Datenbank (Supabase, Frankfurt)</td><td>zusammengefasste Kennzahlen</td><td>30 Tage</td><td>nein</td></tr>
+              </tbody>
+            </table>
+          </div>
           <h2>5. Kontaktformular und E-Mail</h2>
           <p>Wenn Sie uns schreiben, verarbeiten wir Ihre Angaben, um die Anfrage zu beantworten. Rechtsgrundlage: Art. 6 Abs. 1 lit. b bzw. f DSGVO. Demo: Das Formular sendet nichts.</p>
           <h2>6. Weitergabe</h2>
@@ -133,6 +155,7 @@
             <li><a href="karriere.html">Karriere</a></li>
             <li><a href="kontakt.html">Kontakt</a></li>
             <li><a href="impressum.html">Impressum</a></li>
+            <li><button class="link-knopf fuss-cookie" type="button" data-cookie-oeffnen>Cookie-Einstellungen</button></li>
           </ul>
           <ul class="fuss-liste">
             <li><a href="faq.html">FAQ</a></li>

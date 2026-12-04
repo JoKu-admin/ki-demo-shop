@@ -6,7 +6,8 @@
    8 Produktseite und Shop-Kacheln   9 Warenkorb-Seite   10 Anfrage (Kasse)
    11 Kontaktformular   12 Daten laden (Start)
    Demo: Übungspreise, keine Zahlung, es wird nichts gesendet.
-   13 Kundenkonto (Registrieren, Anmelden, Passwort, Mein Konto)
+   13 Kundenkonto (Registrieren, Anmelden, Passwort, Mein Konto, Verwaltung, Statistik-Dashboard)
+   14 Statistik mit Einwilligung (Banner, Messung ohne Personendaten, Version 11)
    Einzige Bibliothek: supabase-js (lokale Datei js/vendor/): liest die Shop-Ansicht v_shop_produkte
    und übernimmt das Kundenkonto (Supabase Auth). Schreiben nur in Mein Konto: Telefon und Adressen. */
 /* Die Werte im HTML und die Preise unten in Abschnitt 5 sind nur der Rückfall,
@@ -419,6 +420,7 @@ async function datenLaden(erneut) {
     DB.zustand = "fehler";
     // Technische Angaben für die Fehlersuche (Konsole, F12); enthalten keine Personendaten
     console.warn("Preise nicht geladen:", e && (e.code || e.name), e && e.message, e && e.hint ? e.hint : "");
+    messen("exception", { art: "db_nicht_erreichbar" });
   }
   datenGeaendert();
   if (DB.zustand === "fehler") {
@@ -521,6 +523,7 @@ document.querySelectorAll("form.kauf").forEach((form, formNr) => {
       if (parseInt(input.value, 10) > MAX_MENGE) {
         input.value = MAX_MENGE;
         mengeHinweis.innerHTML = mengeHinweisHtml();
+        statPreisAufAnfrage(d.id);
       } else {
         mengeHinweis.textContent = "";
       }
@@ -531,7 +534,7 @@ document.querySelectorAll("form.kauf").forEach((form, formNr) => {
       const vorher = parseInt(input.value, 10) || 1;
       const neu = vorher + Number(b.dataset.schritt);
       input.value = Math.min(MAX_MENGE, Math.max(1, neu));
-      if (neu > MAX_MENGE) mengeHinweis.innerHTML = mengeHinweisHtml(); else mengeHinweis.textContent = "";
+      if (neu > MAX_MENGE) { mengeHinweis.innerHTML = mengeHinweisHtml(); statPreisAufAnfrage(d.id); } else mengeHinweis.textContent = "";
       anzeigen();
       ansage(anzeigeText ? anzeigeText.textContent + (anzeigePreis ? ". " + anzeigePreis.textContent : "") : `Menge: ${input.value}`);
     }));
@@ -545,15 +548,17 @@ document.querySelectorAll("form.kauf").forEach((form, formNr) => {
     const menge = input ? mengeBegrenzen(input) : 1;
     const korb = korbLesen();
     const vorhanden = korb.find((p) => p.id === d.id);
-    let zusatz = "";
+    let zusatz = "", hinzu = menge;
     if (vorhanden) {
       const neu = vorhanden.menge + menge;
+      hinzu = Math.min(MAX_MENGE, neu) - vorhanden.menge;
       vorhanden.menge = Math.min(MAX_MENGE, neu);
-      if (neu > MAX_MENGE) zusatz = ` ${mengeHinweisText()} Es bleiben ${vorhanden.menge} im Warenkorb.`;
+      if (neu > MAX_MENGE) { zusatz = ` ${mengeHinweisText()} Es bleiben ${vorhanden.menge} im Warenkorb.`; statPreisAufAnfrage(d.id); }
     } else {
       korb.push({ id: d.id, name: d.name, art: d.art, menge, bild: d.bild, url: d.url });
     }
     korbSpeichern(korb);
+    if (hinzu > 0) messen("add_to_cart", { produkt: d.id, menge: hinzu, wert_netto: preisNetto(d.art, hinzu) });
     melde(`${menge} × ${d.name} liegt jetzt im Warenkorb.${zusatz}`, { text: "Zum Warenkorb", href: BASIS + "warenkorb.html" });
   });
 });
@@ -639,6 +644,10 @@ function uebersichtHtml(korb) {
     const vorher = p.menge;
     p.menge = Math.min(MAX_MENGE, Math.max(1, neu));
     korbSpeichern(korb);
+    const diff = p.menge - vorher;
+    if (diff > 0) messen("add_to_cart", { produkt: p.id, menge: diff, wert_netto: preisNetto(p.art, diff) });
+    if (diff < 0) messen("remove_from_cart", { produkt: p.id, menge: -diff, wert_netto: preisNetto(p.art, -diff) });
+    if (neu > MAX_MENGE) statPreisAufAnfrage(p.id);
     zeichnen();
     const fokus = ziel.querySelector(`${fokusAuf}[data-index="${index}"]`);
     if (fokus) fokus.focus();
@@ -663,6 +672,7 @@ function uebersichtHtml(korb) {
     if (b.dataset.aktion === "entfernen") {
       const [weg] = korb.splice(i, 1);
       korbSpeichern(korb);
+      messen("remove_from_cart", { produkt: weg.id, menge: weg.menge, wert_netto: preisNetto(weg.art, weg.menge) });
       zeichnen();
       document.getElementById("korb-titel").focus();
       melde(`${weg.name} wurde aus dem Warenkorb entfernt.`);
@@ -879,6 +889,7 @@ function uebersichtHtml(korb) {
       return;
     }
     const gespeichert = Boolean(nummer);
+    messen("purchase", { wert_netto: korbNetto(korb), positionen: korb.length });   // nie die Anfragenummer
     if (!nummer) nummer = "DEMO-A-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + Math.floor(1000 + Math.random() * 9000);
     Object.assign(daten, { nummer, datum: new Date(), gespeichert });
 
@@ -1068,6 +1079,7 @@ function anfragePdfLaden(daten) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
     melde("Die PDF wird heruntergeladen.");
+    messen("file_download", { art: "anfrage_pdf" });
   } catch (e) {
     melde("Die PDF konnte nicht erstellt werden. Bitte versuchen Sie es erneut.");
   }
@@ -1096,6 +1108,7 @@ function anfragePdfLaden(daten) {
       return;
     }
     form.reset();
+    messen("generate_lead", { methode: "kontakt" });   // nur das Ereignis, nie die Eingaben
     status.textContent = "Demo: Ihre Nachricht wurde nicht gesendet und nicht gespeichert.";
     melde("Demo: Nachricht nicht gesendet. Es wurden keine Daten gespeichert.", null, { stumm: true });
   });
@@ -1259,6 +1272,8 @@ function seiteAnmelden({ session }) {
   ], async () => {
     const { error } = await mitFrist(sb().auth.signInWithPassword({ email: feldWert("a-email").trim(), password: feldWert("a-passwort") }));
     if (error) throw error;
+    messen("login");
+    statSenden(true);
     location.href = BASIS + "konto.html";
   });
 }
@@ -1282,7 +1297,8 @@ function seiteRegistrieren({ session }) {
       }
     }));
     if (error) throw error;
-    if (data && data.session) { location.href = BASIS + "konto.html"; return; }   // Bestätigung in Supabase abgeschaltet
+    messen("sign_up");
+    if (data && data.session) { statSenden(true); location.href = BASIS + "konto.html"; return; }   // Bestätigung in Supabase abgeschaltet
     kontoErgebnis(bereich, "Fast geschafft: Bitte bestätigen Sie Ihre E-Mail-Adresse.",
       "Wir haben Ihnen eine E-Mail mit einem Link geschickt, falls diese Adresse noch nicht registriert ist. Öffnen Sie den Link bitte im selben Browser, er ist nur kurze Zeit gültig. Keine E-Mail erhalten? Bitte sehen Sie auch im Spam-Ordner nach.",
       `<p class="textlinks">${knopfLink("anmelden.html", "Zur Anmeldung")}</p>`);
@@ -1594,7 +1610,7 @@ const heuteUtc = () => new Date().toISOString().slice(0, 10);   // „heute“ w
 // Fehler der Datenbank: eigene deutsche Meldungen der Funktionen und Trigger direkt zeigen
 function adminFehlerText(f) {
   const code = (f && f.code) || "";
-  if (code === "PGRST202") return "Die Datenbank ist noch nicht auf Version 9. Bitte schema.sql im SQL Editor ausführen.";
+  if (code === "PGRST202") return "Eine Funktion fehlt in der Datenbank (alte Version). Bitte schema.sql im SQL Editor ausführen.";
   if ((code === "22023" || code === "P0001" || code === "42501") && f.message) return f.message;
   return kontoFehlerText(f);
 }
@@ -1746,7 +1762,7 @@ async function seiteAdmin({ session, fehler }) {
   ]);
 
   app.innerHTML = `${ladeFehler.length ? `<div class="fehlerliste" tabindex="-1" id="admin-ladefehler"><h2>Nicht alles konnte geladen werden</h2><ul>${ladeFehler.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
-    <nav class="textlinks" aria-label="Bereiche der Verwaltung"><a href="#produkte-titel">Produkte (${produkte.length})</a> <a href="#konten-titel">Konten (${konten.length})</a> <a href="#bestellungen-titel">Bestellungen (${bestellungen.length})</a></nav>
+    <nav class="textlinks" aria-label="Bereiche der Verwaltung"><a href="#produkte-titel">Produkte (${produkte.length})</a> <a href="#konten-titel">Konten (${konten.length})</a> <a href="#bestellungen-titel">Bestellungen (${bestellungen.length})</a> <a href="${BASIS}admin-statistik.html">Statistik</a></nav>
     <section aria-labelledby="produkte-titel">
       <h2 class="mt-2" id="produkte-titel" tabindex="-1">Produkte</h2>
       <p class="klein-text">Ein neuer Preis legt einen neuen Zeitraum an; der laufende Preis endet am Vortag. Alte Preise bleiben unverändert. Alle Preise netto, Demo-Preise.</p>
@@ -1779,10 +1795,277 @@ async function seiteAdmin({ session, fehler }) {
   produkte.forEach((pr) => adminProduktBinden(pr, neuZeichnen));
 }
 
+/* Seite „Statistik“ (admin-statistik.html, Version 11, R34): nur Rolle ADMIN, nur zusammengefasste Werte.
+   Grafiken: eine Datenreihe je Grafik in Petrol, schmale Balken, Tooltip, dazu immer eine Tabelle. */
+const STAT_ZAHL = new Intl.NumberFormat("de-DE");
+const STAT_PROZENT = new Intl.NumberFormat("de-DE", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const statQuote = (z, n) => (n > 0 ? z / n : null);
+const statKlein = (v) => (v === null || v === undefined ? "< 3" : STAT_ZAHL.format(v));
+const STAT_GRUPPEN = { besucher: "Besucher", kunde: "Kunden", admin: "Admins" };
+const STAT_HERKUNFT = { direkt: "Direkt", suche: "Suchmaschine", extern: "Andere Website", intern: "Eigene Website" };
+const STAT_GERAET = { mobil: "Handy", tablet: "Tablet", desktop: "Desktop" };
+const STAT_PRODUKTNAMEN = {
+  "dc-ladesaeule-150-kw-speicher": "DC-Ladesäule 150 kW mit 60-kWh-Speicher", "dc-doppel-ladesaeule-150-kw-speicher": "DC-Doppel-Ladesäule 150 kW mit 125-kWh-Speicher",
+  "dc-ladesaeule-150-kw": "DC-Ladesäule 150 kW", "dc-doppel-ladesaeule-150-kw": "DC-Doppel-Ladesäule 150 kW"
+};
+const statProduktName = (s) => (DB.produkte.get(s) || {}).name || STAT_PRODUKTNAMEN[s] || s;
+const STAT_SEITEN = ["index.html", "loesungen.html", "shop.html", "warenkorb.html", "kasse.html", "kontakt.html", "faq.html", "ueber-uns.html", "karriere.html"];
+
+// Kennzahlen aus den Zählwerten der Datenbank ableiten (Quoten werden nie gespeichert)
+function statKennzahlen(k) {
+  const z = (n) => Number(k && k[n]) || 0;
+  return [
+    { name: "Seitenaufrufe", wert: z("seitenaufrufe"), art: "zahl", basis: "mit und ohne Einwilligung" },
+    { name: "Sitzungen", wert: z("sitzungen"), art: "zahl", basis: "mit Einwilligung" },
+    { name: "Produktansichten", wert: z("produktansichten"), art: "zahl" },
+    { name: "Warenkorbquote", wert: statQuote(z("sitz_warenkorb"), z("sitzungen")), art: "quote", basis: `${STAT_ZAHL.format(z("sitz_warenkorb"))} von ${STAT_ZAHL.format(z("sitzungen"))} Sitzungen` },
+    { name: "Bestellquote", wert: statQuote(z("sitz_bestellung"), z("sitzungen")), art: "quote", basis: `${STAT_ZAHL.format(z("sitz_bestellung"))} von ${STAT_ZAHL.format(z("sitzungen"))} Sitzungen` },
+    { name: "Abbruch im Warenkorb", wert: z("sitz_warenkorb") ? 1 - z("sitz_bestellung") / z("sitz_warenkorb") : null, art: "quote", besserNiedrig: true, basis: `Sitzungen mit Warenkorb ohne Anfrage` },
+    { name: "Bestellungen", wert: z("bestellungen"), art: "zahl", basis: "Demo-Anfragen" },
+    { name: "Umsatz", wert: z("umsatz"), art: "euro", basis: "Anfragewert netto, Demo-Preise" },
+    { name: "Abbruch in der Kasse", wert: z("sitz_kasse") ? 1 - z("sitz_bestellung") / z("sitz_kasse") : null, art: "quote", besserNiedrig: true, basis: "Kasse geöffnet, keine Anfrage" },
+    { name: "Ø Anfragewert", wert: z("bestellungen") ? z("umsatz") / z("bestellungen") : null, art: "euro", basis: "netto" },
+    { name: "Seiten je Sitzung", wert: z("sitzungen") ? z("seitenaufrufe_mit") / z("sitzungen") : null, art: "dezimal" },
+    { name: "Absprungrate", wert: statQuote(z("absprung_sitzungen"), z("sitzungen")), art: "quote", besserNiedrig: true, basis: "Sitzungen mit nur einer Seite" },
+    { name: "Einwilligungsquote", wert: statQuote(z("einwilligung_erlaubt"), z("einwilligung_erlaubt") + z("einwilligung_abgelehnt")), art: "quote", basis: `${STAT_ZAHL.format(z("einwilligung_erlaubt"))} erlaubt, ${STAT_ZAHL.format(z("einwilligung_abgelehnt"))} abgelehnt` }
+  ];
+}
+function statWertText(m) {
+  if (m.wert === null || m.wert === undefined) return "–";
+  if (m.art === "quote") return STAT_PROZENT.format(m.wert);
+  if (m.art === "euro") return euro.format(m.wert);
+  if (m.art === "dezimal") return m.wert.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+  return STAT_ZAHL.format(m.wert);
+}
+// Veränderung zum Vorzeitraum: Zahlen in Prozent, Quoten in Prozentpunkten; Pfeil und Text, nie nur Farbe
+function statVeraenderung(m, v) {
+  if (m.wert === null || v.wert === null) return "kein Vergleich";
+  let d, text;
+  if (m.art === "quote") { d = (m.wert - v.wert) * 100; text = `${d > 0 ? "+" : ""}${d.toLocaleString("de-DE", { maximumFractionDigits: 1 })} Prozentpunkte`; }
+  else { if (!v.wert) return m.wert ? "neu im Zeitraum" : "unverändert"; d = (m.wert - v.wert) / v.wert * 100; text = `${d > 0 ? "+" : ""}${d.toLocaleString("de-DE", { maximumFractionDigits: 0 })} %`; }
+  if (Math.abs(d) < 0.05) return "unverändert";
+  return `<span aria-hidden="true">${d > 0 ? "▲" : "▼"}</span> ${text}`;
+}
+
+// Säulen je Tag (eine Datenreihe, gemeinsame Grundlinie, Tooltip über data-Attribute)
+function statSaeulen(tage, feld, titel) {
+  const B = 640, H = 220, L = 44, R = 8, O = 12, U = 28;
+  const werte = tage.map((t) => Number(t[feld]) || 0);
+  const max = Math.max(1, ...werte);
+  // Runde Achsenschritte (1, 2, 5, 10, 20, 50 …), etwa vier Linien
+  const roh = max / 4, zehner = Math.pow(10, Math.floor(Math.log10(roh)));
+  const schritt = Math.max(1, [1, 2, 5, 10].map((f) => f * zehner).find((x) => x >= roh));
+  const oben = Math.ceil(max / schritt) * schritt;
+  const ticks = [];
+  for (let v = 0; v <= oben; v += schritt) ticks.push(v);
+  const breite = (B - L - R) / Math.max(1, werte.length);
+  const dicke = Math.min(24, Math.max(2, breite - 2));
+  const y = (v) => O + (H - O - U) * (1 - v / oben);
+  const raster = ticks.map((v) => `<line x1="${L}" x2="${B - R}" y1="${y(v)}" y2="${y(v)}" class="stat-raster"/>` +
+    `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="stat-achse">${STAT_ZAHL.format(v)}</text>`).join("");
+  const jedeN = Math.ceil(werte.length / 8);
+  const saeulen = tage.map((t, i) => {
+    const v = werte[i], x = L + i * breite + (breite - dicke) / 2, h = (H - O - U) * v / oben;
+    const tag = datumText(t.tag).slice(0, 6);
+    const marke = v > 0
+      ? `<rect x="${x}" y="${y(v)}" width="${dicke}" height="${h}" rx="4" class="stat-marke"/>` +
+        (h > 4 ? `<rect x="${x}" y="${y(v) + h - 4}" width="${dicke}" height="4" class="stat-marke"/>` : "")
+      : "";
+    const label = i % jedeN === 0 ? `<text x="${x + dicke / 2}" y="${H - 8}" text-anchor="middle" class="stat-achse">${esc(tag)}</text>` : "";
+    return `<g class="stat-ziel" data-tip="${esc(`${datumText(t.tag)}: ${STAT_ZAHL.format(v)}`)}"><rect x="${L + i * breite}" y="${O}" width="${breite}" height="${H - O - U}" class="stat-treffer"/>${marke}</g>${label}`;
+  }).join("");
+  return `<svg class="stat-grafik" viewBox="0 0 ${B} ${H}" role="img" aria-label="${esc(titel)}, Säulen je Tag. Die Werte stehen in der Tabelle darunter.">
+      ${raster}<line x1="${L}" x2="${B - R}" y1="${y(0)}" y2="${y(0)}" class="stat-grundlinie"/>${saeulen}</svg>`;
+}
+// Waagerechte Balken (Trichter, Aufschlüsselungen): Wert am Balkenende
+function statBalken(zeilen, titel) {
+  const B = 640, zeile = 34, L = 190, R = 90;
+  const max = Math.max(1, ...zeilen.map((z) => z.wert || 0));
+  const H = zeilen.length * zeile + 8;
+  const inhalt = zeilen.map((z, i) => {
+    const w = z.wert ? Math.max(4, (B - L - R) * z.wert / max) : 0, y = 4 + i * zeile;
+    return `<g class="stat-ziel" data-tip="${esc(`${z.name}: ${z.text}`)}">
+        <rect x="0" y="${y}" width="${B}" height="${zeile}" class="stat-treffer"/>
+        <text x="0" y="${y + 21}" class="stat-achse stat-name">${esc(z.name)}</text>
+        ${w ? `<rect x="${L}" y="${y + 6}" width="${w}" height="20" rx="4" class="stat-marke"/><rect x="${L}" y="${y + 6}" width="${Math.min(4, w)}" height="20" class="stat-marke"/>` : ""}
+        <text x="${L + w + 8}" y="${y + 21}" class="stat-wert">${esc(z.text)}</text></g>`;
+  }).join("");
+  return `<svg class="stat-grafik" viewBox="0 0 ${B} ${H}" role="img" aria-label="${esc(titel)}. Die Werte stehen in der Tabelle darunter.">${inhalt}</svg>`;
+}
+
+async function seiteAdminStatistik({ session, fehler }) {
+  const app = document.getElementById("admin-app");
+  const keinZugriff = (text) => {
+    app.innerHTML = `<div class="bestaetigung"><h2 id="ergebnis-titel">Kein Zugriff</h2><p>${esc(text)}</p>
+        <p class="textlinks">${knopfLink("index.html", "Zur Startseite")}${session ? "" : " " + knopfLink("anmelden.html", "Anmelden", "btn-hell-rand")}</p></div>`;
+    ansage(`Kein Zugriff. ${text}`);
+  };
+  if (!session) { keinZugriff(fehler ? kontoFehlerText(fehler) : "Diese Seite ist nur für die Verwaltung. Bitte melden Sie sich mit einem Admin-Konto an."); return; }
+  let daten;
+  try { daten = await kontoDatenLaden(session.user.id); } catch (f) { keinZugriff(kontoFehlerText(f)); return; }
+  if (!daten.admin) { keinZugriff("Diese Seite ist nur für die Rolle Admin. Ihr Konto hat diese Rolle nicht."); return; }
+
+  const pfad = location.pathname.replace(/[^/]*$/, "");          // z. B. "/" oder "/ki-demo-shop/"
+  const option = (wert, text) => `<option value="${esc(wert)}">${esc(text)}</option>`;
+  const produktOptionen = Object.keys(SHOP_ARTEN).map((s) => option(s, statProduktName(s))).join("");
+  app.innerHTML = `
+    <form class="stat-filter" id="stat-filter" aria-label="Filter der Statistik">
+      <div class="feld"><label for="sf-zeitraum">Zeitraum</label>
+        <select id="sf-zeitraum">${option("7", "Letzte 7 Tage")}${option("14", "Letzte 14 Tage")}${option("30", "Letzte 30 Tage")}</select></div>
+      <fieldset class="stat-gruppen"><legend>Nutzergruppen</legend>
+        ${Object.entries(STAT_GRUPPEN).map(([w, t]) => `<label class="checkbox"><input type="checkbox" name="gruppe" value="${w}"${w === "admin" ? "" : " checked"}> ${t}</label>`).join("")}
+      </fieldset>
+      <div class="feld"><label for="sf-geraet">Gerät</label><select id="sf-geraet">${option("", "Alle")}${Object.entries(STAT_GERAET).map(([w, t]) => option(w, t)).join("")}</select></div>
+      <div class="feld"><label for="sf-herkunft">Herkunft</label><select id="sf-herkunft">${option("", "Alle")}${Object.entries(STAT_HERKUNFT).map(([w, t]) => option(w, t)).join("")}</select></div>
+      <div class="feld"><label for="sf-stufe">Einwilligung</label><select id="sf-stufe">${option("", "Alle")}${option("1", "Mit Einwilligung")}${option("0", "Ohne Einwilligung")}</select></div>
+      <div class="feld"><label for="sf-seite">Seite</label><select id="sf-seite">${option("", "Alle")}${STAT_SEITEN.map((s) => option(pfad + s, s)).join("")}</select></div>
+      <div class="feld"><label for="sf-produkt">Produkt</label><select id="sf-produkt">${option("", "Alle")}${produktOptionen}</select></div>
+      <div class="stat-filter-knoepfe"><button class="btn btn-hell-rand" type="reset">Filter zurücksetzen</button></div>
+    </form>
+    <p class="stat-aktiv" id="stat-aktiv"></p>
+    <div id="stat-ergebnis"><p class="hinweis-box">Die Statistik wird geladen …</p></div>
+    <div class="stat-tooltip" id="stat-tooltip" role="tooltip" hidden></div>`;
+
+  const form = document.getElementById("stat-filter");
+  const ziel = document.getElementById("stat-ergebnis");
+  const tip = document.getElementById("stat-tooltip");
+
+  function filterLesen() {
+    const g = [...form.querySelectorAll('input[name="gruppe"]:checked')].map((i) => i.value);
+    return {
+      tage: Number(document.getElementById("sf-zeitraum").value),
+      filter: {
+        gruppen: g, geraet: document.getElementById("sf-geraet").value, herkunft: document.getElementById("sf-herkunft").value,
+        stufe: document.getElementById("sf-stufe").value, seite: document.getElementById("sf-seite").value, produkt: document.getElementById("sf-produkt").value
+      }
+    };
+  }
+  function aktivText({ tage, filter: f }) {
+    const teile = [`letzte ${tage} Tage`, f.gruppen.length ? f.gruppen.map((g) => STAT_GRUPPEN[g]).join(", ") : "keine Nutzergruppe"];
+    if (f.geraet) teile.push(STAT_GERAET[f.geraet]);
+    if (f.herkunft) teile.push(`Herkunft ${STAT_HERKUNFT[f.herkunft]}`);
+    if (f.stufe) teile.push(f.stufe === "1" ? "mit Einwilligung" : "ohne Einwilligung");
+    if (f.seite) teile.push(`Seite ${f.seite.replace(pfad, "")}`);
+    if (f.produkt) teile.push(`Produkt ${statProduktName(f.produkt)}`);
+    return `Aktive Filter: ${teile.join(" · ")}`;
+  }
+
+  let laufNr = 0;
+  async function laden() {
+    const auswahl = filterLesen();
+    document.getElementById("stat-aktiv").textContent = aktivText(auswahl);
+    if (!auswahl.filter.gruppen.length) { ziel.innerHTML = '<p class="hinweis-box">Bitte mindestens eine Nutzergruppe wählen.</p>'; return; }
+    const nr = ++laufNr;
+    const heute = new Date();
+    const von = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate() - auswahl.tage + 1);
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    let r;
+    try { r = await mitFrist(sb().rpc("admin_statistik", { p_von: iso(von), p_bis: iso(heute), p_filter: auswahl.filter })); }
+    catch (f) { r = { error: f }; }
+    if (nr !== laufNr) return;                                    // inzwischen neu gefiltert
+    if (r.error) {
+      const text = (r.error.code === "PGRST202") ? "Die Statistik fehlt in der Datenbank. Bitte schema.sql (Version 11) im SQL Editor ausführen." : adminFehlerText(r.error);
+      ziel.innerHTML = `<div class="fehlerliste" tabindex="-1" id="stat-fehler"><h2>Die Statistik konnte nicht geladen werden</h2><p>${esc(text)}</p></div>`;
+      document.getElementById("stat-fehler").focus();
+      melde(text);
+      return;
+    }
+    zeichnen(r.data, auswahl);
+    ansage(`Statistik aktualisiert. ${aktivText(auswahl)}.`);
+  }
+
+  function zeichnen(d, auswahl) {
+    const jetzt = statKennzahlen(d.aktuell), vorher = statKennzahlen(d.vorher);
+    const z = d.zeitraum;
+    const vorAltText = new Date(z.vorher_von) < new Date(Date.now() - 29 * 86400000)
+      ? " Der Vergleichszeitraum liegt teilweise vor den 30 gespeicherten Tagen und ist deshalb unvollständig." : "";
+    const leer = !Number(d.aktuell.seitenaufrufe) && !Number(d.aktuell.sitzungen);
+    const kacheln = jetzt.map((m, i) => `<div class="stat-kachel" role="listitem">
+        <p class="stat-kachel-name">${esc(m.name)}</p>
+        <p class="stat-kachel-wert">${esc(statWertText(m))}</p>
+        <p class="stat-kachel-vergleich">${statVeraenderung(m, vorher[i])}</p>
+        ${m.basis ? `<p class="stat-kachel-basis">${esc(m.basis)}</p>` : ""}</div>`).join("");
+    const a = d.aktuell;
+    const zaehler = [["„Preis auf Anfrage“ (mehr als 10 Stück)", a.preis_auf_anfrage], ["PDF-Downloads", a.pdf_downloads], ["Registrierungen", a.registrierungen],
+      ["Anmeldungen", a.anmeldungen], ["Kontaktanfragen", a.kontakte], ["Datenbank-Fehler", a.fehler]];
+    const trichter = [["Produkt angesehen", a.sitz_ansicht], ["In den Warenkorb", a.sitz_warenkorb], ["Kasse geöffnet", a.sitz_kasse],
+      ["Formular begonnen", a.sitz_formular], ["Anfrage gesendet", a.sitz_bestellung]].map(([name, n]) => ({
+      name, wert: Number(n) || 0, text: `${STAT_ZAHL.format(Number(n) || 0)}${Number(a.sitzungen) ? ` (${STAT_PROZENT.format((Number(n) || 0) / Number(a.sitzungen))})` : ""}`
+    }));
+    const tabelle = (id, titel, kopf, zeilen, leerText) => tabelleHtml(id, titel, kopf, zeilen, leerText);
+
+    ziel.innerHTML = `
+      <p class="klein-text">Zeitraum ${esc(datumText(z.von))} bis ${esc(datumText(z.bis))}, verglichen mit ${esc(datumText(z.vorher_von))} bis ${esc(datumText(z.vorher_bis))}.
+        Quoten beziehen sich auf Sitzungen mit Einwilligung. Werte unter 3 werden in Aufschlüsselungen als „&lt; 3“ gezeigt.${esc(vorAltText)}</p>
+      ${leer ? '<p class="hinweis-box">Keine Daten in diesem Zeitraum (mit diesen Filtern).</p>' : ""}
+      <h2 class="mt-2" id="stat-kz-titel">Kennzahlen</h2>
+      <div class="stat-kacheln" role="list">${kacheln}</div>
+
+      <section aria-labelledby="stat-tage-titel">
+        <h2 class="mt-2" id="stat-tage-titel">Seitenaufrufe je Tag</h2>
+        <div class="stat-karte">${statSaeulen(d.tage, "seitenaufrufe", "Seitenaufrufe je Tag")}</div>
+        <details class="stat-tabelle"><summary>Als Tabelle anzeigen</summary>
+          ${tabelle("stat-tage-titel", "Seitenaufrufe, Sitzungen und Anfragen je Tag", ["Tag", "Seitenaufrufe", "Sitzungen", "Anfragen"],
+            d.tage.map((t) => [esc(datumText(t.tag)), STAT_ZAHL.format(t.seitenaufrufe), STAT_ZAHL.format(t.sitzungen), STAT_ZAHL.format(t.bestellungen)]), "Keine Tage.")}
+        </details>
+      </section>
+
+      <section aria-labelledby="stat-trichter-titel">
+        <h2 class="mt-2" id="stat-trichter-titel">Weg zur Anfrage (Sitzungen)</h2>
+        <p class="klein-text">Basis: ${STAT_ZAHL.format(Number(a.sitzungen) || 0)} Sitzungen mit Einwilligung; Prozent bezogen auf alle Sitzungen.</p>
+        <div class="stat-karte">${statBalken(trichter, "Weg zur Anfrage")}</div>
+        <details class="stat-tabelle"><summary>Als Tabelle anzeigen</summary>
+          ${tabelle("stat-trichter-titel", "Weg zur Anfrage", ["Schritt", "Sitzungen"], trichter.map((t) => [esc(t.name), esc(t.text)]), "Keine Daten.")}
+        </details>
+      </section>
+
+      <div class="stat-zwei">
+        <section aria-labelledby="stat-seiten-titel">
+          <h2 class="mt-2" id="stat-seiten-titel">Top-Seiten</h2>
+          ${tabelle("stat-seiten-titel", "Meistbesuchte Seiten", ["Seite", "Aufrufe"], d.top_seiten.map((s) => [esc(s.seite.replace(pfad, "/")), statKlein(s.aufrufe)]), "Keine Seitenaufrufe.")}
+        </section>
+        <section aria-labelledby="stat-produkte-titel">
+          <h2 class="mt-2" id="stat-produkte-titel">Top-Produkte</h2>
+          ${tabelle("stat-produkte-titel", "Produkte nach Ansichten", ["Produkt", "Ansichten", "In den Warenkorb"], d.top_produkte.map((p) => [esc(statProduktName(p.produkt)), statKlein(p.ansichten), statKlein(p.warenkorb)]), "Keine Produktdaten.")}
+        </section>
+        <section aria-labelledby="stat-geraete-titel">
+          <h2 class="mt-2" id="stat-geraete-titel">Geräte (Sitzungen)</h2>
+          ${tabelle("stat-geraete-titel", "Sitzungen nach Gerät", ["Gerät", "Sitzungen"], d.geraete.map((g) => [esc(STAT_GERAET[g.wert] || g.wert), statKlein(g.sitzungen)]), "Keine Sitzungen.")}
+        </section>
+        <section aria-labelledby="stat-herkunft-titel">
+          <h2 class="mt-2" id="stat-herkunft-titel">Herkunft (Sitzungen)</h2>
+          ${tabelle("stat-herkunft-titel", "Sitzungen nach Herkunft", ["Herkunft", "Sitzungen"], d.herkunft.map((h) => [esc(STAT_HERKUNFT[h.wert] || h.wert), statKlein(h.sitzungen)]), "Keine Sitzungen.")}
+        </section>
+      </div>
+
+      <section aria-labelledby="stat-weitere-titel">
+        <h2 class="mt-2" id="stat-weitere-titel">Weitere Zähler</h2>
+        ${tabelle("stat-weitere-titel", "Weitere Zähler", ["Ereignis", "Anzahl"], zaehler.map(([n, w]) => [esc(n), STAT_ZAHL.format(Number(w) || 0)]), "")}
+      </section>`;
+  }
+
+  // Tooltip für Säulen und Balken (Maus und Tastatur-Fokus auf der Grafik)
+  ziel.addEventListener("mousemove", (e) => {
+    const g = e.target.closest(".stat-ziel");
+    if (!g) { tip.hidden = true; return; }
+    tip.textContent = g.dataset.tip;
+    tip.hidden = false;
+    const x = Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 12);
+    tip.style.left = `${Math.max(8, x)}px`;
+    tip.style.top = `${e.clientY + 14}px`;
+  });
+  ziel.addEventListener("mouseleave", () => { tip.hidden = true; });
+
+  let verzoegerung;
+  form.addEventListener("change", () => { clearTimeout(verzoegerung); verzoegerung = setTimeout(laden, 250); });
+  form.addEventListener("reset", () => { setTimeout(laden, 0); melde("Filter zurückgesetzt: letzte 7 Tage, ohne Admins."); });
+  laden();
+}
+
 const KONTO_START = {
   "anmelden.html": seiteAnmelden, "registrieren.html": seiteRegistrieren,
   "passwort-vergessen.html": seiteVergessen, "passwort-neu.html": seitePasswortNeu, "konto.html": seiteKonto,
-  "admin.html": seiteAdmin
+  "admin.html": seiteAdmin, "admin-statistik.html": seiteAdminStatistik
 };
 
 // Adresse nach einem Link aus der E-Mail aufräumen (Code und Fehler nicht in Verlauf und Lesezeichen)
@@ -1796,6 +2079,7 @@ async function anmeldungStarten() {
   const seitenStart = KONTO_START[SEITE];
   if (!dbEingerichtet() || !window.supabase) {
     kontoKopf(false);
+    statGruppeFestlegen(null);
     if (seitenStart) kontoNichtEingerichtet();
     return;
   }
@@ -1827,6 +2111,7 @@ async function anmeldungStarten() {
     } catch (f) { /* keine Verbindung: Anmeldung vorerst behalten */ }
   }
   kontoKopf(Boolean(session));
+  statGruppeFestlegen(session);
   linkAufraeumen();
   if (seitenStart) seitenStart({
     session, fehler,
@@ -1834,6 +2119,288 @@ async function anmeldungStarten() {
     kamMitCode: START_PARAMETER.has("code")
   });
 }
+
+/* 14. Statistik mit Einwilligung (Version 11, Entscheidungen R32 bis R36) ---------------
+   Eigene Messung ohne Drittanbieter; gespeichert in Supabase (Frankfurt), höchstens 30 Tage.
+   Stufe 0 (ohne Einwilligung): nur Seitenaufruf und Banner-Entscheidung, nichts im Browser gespeichert.
+   Stufe 1 (mit Einwilligung): zufällige Sitzungsnummer im sessionStorage, alle Ereignisse des Messplans.
+   Nie gesendet: Namen, E-Mails, Konto-ID, Anfragenummer, Formulareingaben, Adresse mit Parametern.
+   Messplan: planung/statistik-implementierungsplan_V1.0.md, Abschnitt 3. */
+const STATISTIK = {
+  stufe0: true,                        // false = ohne Einwilligung gar nichts senden (rechtlich prüfen)
+  fassung: "2026-12-04b",               // Fassung der Datenschutzerklärung; neue Fassung = Banner erscheint erneut
+  laufzeitTage: 183,                   // Einwilligung gilt 6 Monate (R33)
+  schluessel: "bc-einwilligung",       // localStorage: nur die Entscheidung
+  sitzungSchluessel: "bc-statistik-sitzung",   // sessionStorage: zufällige Nummer, nur mit Einwilligung
+  sitzungMinuten: 30
+};
+// Je Ereignis erlaubte Parameter (die Datenbank prüft dieselbe Liste noch einmal)
+const STAT_EREIGNISSE = {
+  page_view: ["seite", "herkunft"], consent_update: ["einwilligung"], view_item_list: [],
+  view_item: ["produkt"], select_item: ["produkt"],
+  add_to_cart: ["produkt", "menge", "wert_netto"], remove_from_cart: ["produkt", "menge", "wert_netto"],
+  view_cart: ["wert_netto"], begin_checkout: ["wert_netto"], form_start: [],
+  purchase: ["wert_netto", "positionen"], file_download: ["art"], generate_lead: ["methode"],
+  sign_up: [], login: [], preis_auf_anfrage: ["produkt"], exception: ["art"]
+};
+const STAT_OHNE_EINWILLIGUNG = ["page_view", "consent_update"];
+const statWarteschlange = [];
+let statUhr = null;
+let statEntscheidungOffen = false;     // Banner sichtbar, noch keine Wahl: Ereignisse warten
+let statGruppe = null;                 // besucher | kunde | admin (aus der Anmeldung, nie eine Konto-ID)
+let statGruppeGesetzt;
+const statGruppeBereit = new Promise((r) => { statGruppeGesetzt = r; });
+
+// Browser-Signale „nicht verfolgen“ (Do Not Track, Global Privacy Control) gelten wie „Nur notwendige“
+function statSignalAus() {
+  try { return navigator.globalPrivacyControl === true || navigator.doNotTrack === "1" || window.doNotTrack === "1"; } catch (e) { return false; }
+}
+// Bots und automatisierte Browser zählen nicht (der User-Agent wird nur gelesen, nie gesendet)
+function statIstBot() {
+  try {
+    return navigator.webdriver === true ||
+      /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|phantom|selenium|puppeteer|playwright/i.test(navigator.userAgent || "");
+  } catch (e) { return true; }
+}
+function einwilligungLesen() {
+  try {
+    const e = JSON.parse(lokalerSpeicher.getItem(STATISTIK.schluessel) || "null");
+    if (!e || e.fassung !== STATISTIK.fassung || typeof e.statistik !== "boolean") return null;
+    const tage = (Date.now() - Date.parse(e.datum)) / 86400000;
+    return tage >= 0 && tage <= STATISTIK.laufzeitTage ? e : null;   // nach 6 Monaten erneut fragen
+  } catch (f) { return null; }
+}
+const statistikErlaubt = () => { const e = einwilligungLesen(); return Boolean(e && e.statistik); };
+
+function statUuid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+// Sitzungsnummer: nur mit Einwilligung; endet mit dem Tab oder nach 30 Minuten ohne Aktivität
+function statSitzung() {
+  let s = null;
+  try { s = JSON.parse(sessionStorage.getItem(STATISTIK.sitzungSchluessel) || "null"); } catch (e) { s = null; }
+  const jetzt = Date.now();
+  if (!s || !/^[0-9a-f-]{36}$/.test(s.id) || !(jetzt - s.zuletzt <= STATISTIK.sitzungMinuten * 60000)) s = { id: statUuid() };
+  s.zuletzt = jetzt;
+  try { sessionStorage.setItem(STATISTIK.sitzungSchluessel, JSON.stringify(s)); } catch (e) { return null; }
+  return s.id;
+}
+const statGeraet = () => (window.innerWidth < 768 ? "mobil" : window.innerWidth < 1100 ? "tablet" : "desktop");
+function statHerkunft() {
+  let r = null;
+  try { r = document.referrer ? new URL(document.referrer) : null; } catch (e) { r = null; }
+  if (!r) return "direkt";
+  if (r.host === location.host) return "intern";
+  return /(^|\.)(google|bing|duckduckgo|ecosia|yahoo|startpage|qwant|yandex|baidu)\./i.test(r.hostname) ? "suche" : "extern";
+}
+const statSeite = () => (location.pathname.replace(/[^A-Za-z0-9/_.-]/g, "") || "/").slice(0, 100);
+const korbNetto = (korb) => Math.round(summe(korb, (p) => preisNetto(p.art, p.menge)) * 100) / 100;
+
+// Ein Ereignis vormerken. Darf die Seite nie stören, deshalb alles in try/catch.
+function messen(ereignis, parameter = {}) {
+  try {
+    if (!dbEingerichtet() || statIstBot() || !STAT_EREIGNISSE[ereignis]) return;
+    const stufe = statistikErlaubt() ? 1 : 0;
+    if (stufe === 0 && (!STATISTIK.stufe0 || statSignalAus() || !STAT_OHNE_EINWILLIGUNG.includes(ereignis))) return;
+    const e = { ereignis, stufe, geraet: statGeraet() };
+    STAT_EREIGNISSE[ereignis].forEach((k) => { if (parameter[k] !== undefined && parameter[k] !== null) e[k] = parameter[k]; });
+    if (stufe === 1) {
+      const id = statSitzung();
+      if (!id) return;
+      e.sitzung_id = id;
+    }
+    statWarteschlange.push(e);
+    clearTimeout(statUhr);
+    statUhr = setTimeout(statSenden, statWarteschlange.length >= 20 ? 0 : 1500);
+  } catch (f) { /* Messung ist nie wichtiger als die Seite */ }
+}
+
+// Gebündelt senden (höchstens 20 je Aufruf). Beim Verlassen der Seite sofort und mit keepalive.
+async function statSenden(beimVerlassen) {
+  clearTimeout(statUhr);
+  if (!statWarteschlange.length) return;
+  if (statEntscheidungOffen && !beimVerlassen) return;            // erst die Wahl im Banner abwarten
+  if (!beimVerlassen) await Promise.race([statGruppeBereit, new Promise((r) => setTimeout(r, 4000))]);
+  const gruppe = statGruppe || (lokalerSpeicher.getItem(ANMELDE_SCHLUESSEL) ? "kunde" : "besucher");
+  const paket = statWarteschlange.splice(0, 20)
+    .filter((e) => !(e.stufe === 0 && gruppe === "admin"))        // Admins zählen ohne Einwilligung gar nicht
+    .map((e) => Object.assign(e, { nutzergruppe: e.stufe === 1 ? gruppe : "besucher" }));
+  if (statWarteschlange.length) statUhr = setTimeout(() => statSenden(beimVerlassen), 0);
+  if (!paket.length) return;
+  const c = window.BC_SUPABASE;
+  try {
+    await fetch(`${c.url}/rest/v1/rpc/statistik_erfassen`, {
+      method: "POST", keepalive: true, credentials: "omit",
+      headers: { "Content-Type": "application/json", apikey: c.publishableKey },
+      body: JSON.stringify({ p_ereignisse: paket })
+    });
+  } catch (f) { /* keine Verbindung: Ereignisse werden verworfen */ }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") statSenden(true); });
+window.addEventListener("pagehide", () => statSenden(true));
+
+// Nutzergruppe aus der Anmeldung (nur besucher/kunde/admin; keine Konto-ID verlässt diese Funktion)
+async function statGruppeFestlegen(session) {
+  if (!session || statIstBot()) { statGruppe = "besucher"; statGruppeGesetzt(); return; }
+  try {
+    const r = await mitFrist(sb().from("konto").select("rolle(code)").eq("konto_id", session.user.id).maybeSingle());
+    statGruppe = r.data && r.data.rolle && r.data.rolle.code === "ADMIN" ? "admin" : "kunde";
+  } catch (f) { statGruppe = "kunde"; }
+  statGruppeGesetzt();
+}
+
+// „Preis auf Anfrage“ je Produkt höchstens einmal pro Seite zählen
+const statPreisGezaehlt = new Set();
+function statPreisAufAnfrage(produkt) {
+  if (statPreisGezaehlt.has(produkt)) return;
+  statPreisGezaehlt.add(produkt);
+  messen("preis_auf_anfrage", { produkt });
+}
+
+/* Banner: unten am Bildschirm, im Quelltext direkt nach dem Sprunglink (früh per Tastatur erreichbar).
+   Drei gleichwertige Buttons, nichts vorausgewählt; Widerruf über „Cookie-Einstellungen“ im Fuß. */
+(function () {
+  const b = document.createElement("section");
+  b.className = "cookie-banner";
+  b.id = "cookie-banner";
+  b.setAttribute("aria-labelledby", "cookie-titel");
+  b.hidden = true;
+  b.innerHTML = `<div class="cookie-innen">
+      <h2 id="cookie-titel" tabindex="-1">Statistik: Dürfen wir zählen, wie unser Shop genutzt wird?</h2>
+      <p>Wir zählen anonym, welche Seiten und Produkte genutzt werden und wo Anfragen abbrechen, um den Shop zu verbessern.
+        Ohne Drittanbieter, ohne Namen und E-Mail-Adressen, 30 Tage gespeichert (Frankfurt).
+        Widerruf jederzeit über „Cookie-Einstellungen“ unten auf jeder Seite.
+        <a href="${BASIS}datenschutz.html#statistik">Datenschutzerklärung</a></p>
+      <p class="cookie-stand" id="cookie-stand"></p>
+      <div class="cookie-knoepfe">
+        <button class="btn cookie-knopf" type="button" data-cookie="erlauben">Statistik erlauben</button>
+        <button class="btn cookie-knopf" type="button" data-cookie="ablehnen">Nur notwendige</button>
+        <button class="btn cookie-knopf" type="button" data-cookie="einstellungen" aria-expanded="false" aria-controls="cookie-details">Einstellungen</button>
+      </div>
+      <div id="cookie-details" class="cookie-details" hidden>
+        <h3>Was gespeichert wird und wie lange</h3>
+        <div class="tabelle-rahmen" role="region" aria-label="Speicher-Einträge mit Laufzeit" tabindex="0">
+          <table class="admin-tabelle">
+            <thead><tr><th scope="col">Eintrag</th><th scope="col">Ort</th><th scope="col">Zweck</th><th scope="col">Laufzeit</th><th scope="col">Notwendig</th></tr></thead>
+            <tbody>
+              <tr><td>bc-einwilligung</td><td>Browser (localStorage)</td><td>Ihre Entscheidung merken</td><td>6 Monate</td><td>ja</td></tr>
+              <tr><td>bc-statistik-sitzung</td><td>Browser (sessionStorage)</td><td>Seitenaufrufe einer Sitzung zusammenfassen (zufällige Nummer, kein Bezug zu Ihrer Person)</td><td>bis der Tab geschlossen wird, spätestens 30 Minuten ohne Aktivität</td><td>nein, nur mit Einwilligung</td></tr>
+              <tr><td>bc-warenkorb</td><td>Browser (sessionStorage)</td><td>Warenkorb</td><td>bis der Tab geschlossen wird</td><td>ja</td></tr>
+              <tr><td>bc-anmeldung</td><td>Browser (localStorage)</td><td>angemeldet bleiben</td><td>bis zur Abmeldung</td><td>ja, nur bei Anmeldung</td></tr>
+              <tr><td>Statistik-Einträge</td><td>Datenbank Supabase, Frankfurt</td><td>Kennzahlen für den Shop-Betreiber, ohne Namen und E-Mails</td><td>30 Tage</td><td>nein, nur mit Einwilligung (anonyme Seitenaufrufe auch ohne)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="klein-text">Ohne Einwilligung zählen wir nur anonym, welche Seite aufgerufen wurde, ohne Speicher in Ihrem Browser. Es werden keine Drittanbieter eingebunden. <span class="demo-marke">Demo-Entwurf, rechtlich prüfen lassen.</span></p>
+        <p><button class="link-knopf" type="button" data-cookie="schliessen">Einstellungen schließen</button></p>
+      </div>
+    </div>`;
+  const sprung = document.querySelector(".sprunglink");
+  if (sprung) sprung.after(b); else document.body.prepend(b);
+
+  const details = b.querySelector("#cookie-details");
+  const knopfDetails = b.querySelector('[data-cookie="einstellungen"]');
+  const stand = b.querySelector("#cookie-stand");
+  let geoeffnetVon = null;
+
+  function abstand() { document.body.style.paddingBottom = b.hidden ? "" : `${b.offsetHeight}px`; }
+  function standZeigen() {
+    const e = einwilligungLesen();
+    stand.textContent = !e ? ""
+      : e.statistik ? `Ihre Auswahl: Statistik erlaubt (seit ${datumText(e.datum)}). Mit „Nur notwendige“ widerrufen Sie sofort.`
+      : `Ihre Auswahl: nur notwendige (seit ${datumText(e.datum)}).`;
+  }
+  function detailsSetzen(offen) {
+    details.hidden = !offen;
+    knopfDetails.setAttribute("aria-expanded", String(offen));
+    abstand();
+  }
+  function zeigen(mitDetails, fokus) {
+    standZeigen();
+    b.hidden = false;
+    detailsSetzen(mitDetails);
+    if (fokus) b.querySelector("#cookie-titel").focus();
+  }
+  function schliessen() {
+    b.hidden = true;
+    abstand();
+    const ziel = geoeffnetVon || document.querySelector("h1");
+    geoeffnetVon = null;
+    if (ziel) { if (ziel.tagName === "H1") ziel.setAttribute("tabindex", "-1"); ziel.focus(); }
+  }
+  function entscheiden(erlaubt) {
+    const vorher = einwilligungLesen();
+    lokalerSpeicher.setItem(STATISTIK.schluessel, JSON.stringify({ fassung: STATISTIK.fassung, statistik: erlaubt, datum: new Date().toISOString() }));
+    statEntscheidungOffen = false;
+    if (erlaubt) {
+      // Seitenaufruf dieser Seite gehört schon zur Sitzung (gemessen, aber noch nicht gesendet)
+      const id = statSitzung();
+      statWarteschlange.forEach((e) => { if (e.stufe === 0 && id) Object.assign(e, { stufe: 1, sitzung_id: id }); });
+    } else {
+      try { sessionStorage.removeItem(STATISTIK.sitzungSchluessel); } catch (e) { /* nichts zu tun */ }
+      for (let i = statWarteschlange.length - 1; i >= 0; i--) if (statWarteschlange[i].stufe === 1) statWarteschlange.splice(i, 1);
+    }
+    if (!vorher || vorher.statistik !== erlaubt) messen("consent_update", { einwilligung: erlaubt ? "erlaubt" : "abgelehnt" });
+    statSenden();
+    schliessen();
+    melde(erlaubt
+      ? "Danke, die Statistik ist erlaubt. Widerrufen können Sie jederzeit über „Cookie-Einstellungen“ unten auf der Seite."
+      : "Gespeichert: nur notwendige Speicher. Es wird keine Statistik mit Sitzung erfasst.");
+  }
+
+  b.addEventListener("click", (e) => {
+    const k = e.target.closest("[data-cookie]");
+    if (!k) return;
+    const was = k.dataset.cookie;
+    if (was === "erlauben") entscheiden(true);
+    if (was === "ablehnen") entscheiden(false);
+    if (was === "einstellungen") detailsSetzen(details.hidden);
+    if (was === "schliessen") { if (einwilligungLesen()) schliessen(); else { detailsSetzen(false); knopfDetails.focus(); } }
+  });
+  document.querySelectorAll("[data-cookie-oeffnen]").forEach((k) => k.addEventListener("click", () => {
+    geoeffnetVon = k;
+    zeigen(true, true);
+  }));
+  window.addEventListener("resize", () => { if (!b.hidden) abstand(); });
+
+  // Beim ersten Besuch (oder nach 6 Monaten / neuer Fassung) sofort fragen, auf jeder Seite.
+  // Sendet der Browser „nicht verfolgen“, wird trotzdem gefragt; ohne Wahl zählt dann gar nichts.
+  if (dbEingerichtet() && !einwilligungLesen()) {
+    statEntscheidungOffen = true;
+    zeigen(false, false);
+  }
+})();
+
+/* Ereignisse beim Laden der Seite */
+(function () {
+  messen("page_view", { seite: statSeite(), herkunft: statHerkunft() });
+  if (SEITE === "shop.html") {
+    messen("view_item_list");
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest('a[href*="produkte/"]');
+      if (a) messen("select_item", { produkt: a.getAttribute("href").split("/").pop().replace(/\.html.*$/, "") });
+    });
+  }
+  const produktForm = location.pathname.includes("/produkte/") && document.querySelector("form.kauf");
+  if (produktForm) messen("view_item", { produkt: produktForm.dataset.id });
+  // Warenkorbwert erst messen, wenn die Preise aus der Datenbank da sind (sonst zählt der Rückfall-Preis)
+  function nachPreisen(fn) {
+    if (!brauchtDaten() || !dbEingerichtet()) { fn(); return; }
+    const warten = () => { if (DB.zustand === "ok" || DB.zustand === "fehler") { document.removeEventListener("bc:daten", warten); fn(); } };
+    document.addEventListener("bc:daten", warten);
+  }
+  const korb = korbLesen();
+  if (document.getElementById("korb-app") && korb.length) nachPreisen(() => messen("view_cart", { wert_netto: korbNetto(korbLesen()) }));
+  const kasse = document.getElementById("kasse-form");
+  if (kasse && korb.length) {
+    nachPreisen(() => messen("begin_checkout", { wert_netto: korbNetto(korbLesen()) }));
+    kasse.addEventListener("focusin", () => messen("form_start"), { once: true });   // nur das Ereignis, nie Eingaben
+  }
+})();
 
 /* 12. Daten laden (am Ende, damit alle Abschnitte oben auf „bc:daten“ hören) */
 datenLaden(false);

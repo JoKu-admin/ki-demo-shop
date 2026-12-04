@@ -861,3 +861,67 @@ details.faq-ober > .faq-fragen { padding: 0 0 1rem .75rem; border-left: 3px soli
 .schritte { grid-template-columns: repeat(4, 1fr); }
 @media (max-width: 1000px) { .schritte { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 640px)  { .schritte { grid-template-columns: 1fr; } }
+
+/* ===== Statistik (Version 11): Banner zur Einwilligung =====
+   Unten am Bildschirm, ohne Sperrfläche; drei gleichwertige Buttons (gleiche Größe und Farbe). */
+.cookie-banner {
+  position: fixed; inset: auto 0 0 0; z-index: 1200; max-height: 70vh; overflow-y: auto;
+  background: var(--weiss); color: var(--nacht); border-top: 4px solid var(--petrol);
+  box-shadow: 0 -10px 30px rgba(22, 12, 40, .25);
+}
+.cookie-banner[hidden], .cookie-details[hidden] { display: none; }
+.cookie-innen { width: min(100%, 1100px); margin-inline: auto; padding: 1rem 16px 1.1rem; display: grid; gap: .6rem; }
+.cookie-innen h2 { font-size: 1.15rem; }
+.cookie-innen h2:focus-visible, .cookie-innen h2:focus { outline: 3px solid var(--nacht); outline-offset: 3px; }
+.cookie-innen a { color: var(--nacht); text-decoration: underline; text-underline-offset: 3px; }
+.cookie-stand { font-size: .9rem; font-weight: 700; }
+.cookie-knoepfe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.cookie-knopf { width: 100%; padding-inline: 1rem; background: var(--nacht); color: var(--weiss); }
+.cookie-knopf:focus-visible { outline: 3px solid var(--petrol); outline-offset: 3px; }
+.cookie-details { display: grid; gap: .6rem; }
+.cookie-details h3 { font-size: 1rem; }
+.cookie-details .tabelle-rahmen { margin-top: 0; }
+@media (max-width: 640px) {
+  .cookie-knoepfe { grid-template-columns: 1fr; gap: .45rem; }
+  .cookie-innen { padding: .75rem 16px .85rem; gap: .45rem; font-size: .9rem; line-height: 1.45; }
+  .cookie-innen h2 { font-size: 1rem; }
+  .cookie-knopf { min-height: 44px; padding-block: .5rem; }
+}
+.cookie-stand:empty { display: none; }
+/* Widerruf: Button in der Fußzeile, sieht aus wie die Links daneben */
+.fuss .fuss-cookie { min-height: 0; padding: 0; color: inherit; font-weight: 600; font-size: inherit; text-align: left; text-underline-offset: 4px; }
+.fuss .fuss-cookie:hover { color: var(--lime); }
+
+/* ===== Statistik (Version 11): Dashboard für Admins =====
+   Klar und einfach: Filterleiste, Kennzahl-Kacheln, eine Datenreihe je Grafik in Petrol, Tabellen. */
+.stat-filter {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem 1rem; align-items: end;
+  padding: 1rem; border: 2px solid var(--hell); border-radius: var(--radius);
+}
+.stat-gruppen { grid-column: span 2; display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0; border: 0; }
+.stat-gruppen legend { width: 100%; margin-bottom: .2rem; padding: 0; font-weight: 700; }
+.stat-gruppen .checkbox { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; cursor: pointer; }
+.stat-gruppen input { width: 22px; height: 22px; accent-color: var(--petrol); }
+.stat-filter-knoepfe { display: flex; }
+.stat-aktiv { margin-top: .75rem; font-weight: 700; }
+.stat-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .75rem; margin-top: .75rem; }
+.stat-kachel { display: grid; gap: .2rem; align-content: start; padding: 1rem; border: 2px solid var(--hell); border-radius: var(--radius); }
+.stat-kachel-name { font-size: .9rem; font-weight: 700; color: var(--petrol); }
+.stat-kachel-wert { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stat-kachel-vergleich, .stat-kachel-basis { font-size: .85rem; }
+.stat-kachel-basis { color: var(--petrol); }
+.stat-karte { margin-top: .75rem; padding: .75rem; border: 2px solid var(--hell); border-radius: var(--radius); }
+.stat-grafik { display: block; width: 100%; height: auto; }
+.stat-marke { fill: var(--petrol); }
+.stat-ziel:hover .stat-marke { fill: var(--nacht); }
+.stat-treffer { fill: transparent; }
+.stat-raster { stroke: #DCE3D9; stroke-width: 1; }
+.stat-grundlinie { stroke: var(--teal); stroke-width: 1; }
+.stat-achse { font: 500 12px var(--schrift); fill: var(--nacht); }
+.stat-wert { font: 700 13px var(--schrift); fill: var(--nacht); }
+.stat-tooltip { position: fixed; z-index: 1600; padding: .4rem .65rem; border-radius: 8px; background: var(--nacht); color: var(--weiss); font-size: .85rem; pointer-events: none; }
+.stat-tooltip[hidden] { display: none; }
+.stat-tabelle { margin-top: .5rem; }
+.stat-tabelle summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.stat-zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; }
+@media (max-width: 820px) { .stat-zwei { grid-template-columns: 1fr; } .stat-gruppen { grid-column: auto; } }
