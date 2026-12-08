@@ -271,6 +271,12 @@ function sb() {
   return sbClient;
 }
 
+// Ergebnis der Anmeldeprüfung in anmeldungStarten(): Session oder null. Die Kasse wartet darauf,
+// statt selbst noch einmal zu fragen (sonst konnte sie "nicht angemeldet" melden, obwohl der Kopf
+// "Mein Konto" zeigte, z. B. während eine abgelaufene Anmeldung erneuert wurde).
+let anmeldungGeprueftSetzen;
+const anmeldungGeprueft = new Promise((r) => { anmeldungGeprueftSetzen = r; });
+
 /* Preise sind öffentlich: eigener Zugang OHNE Anmeldung (Rolle anon). So funktioniert der Shop auch,
    wenn eine gespeicherte Anmeldung abgelaufen oder ungültig ist. Speichert nichts im Browser. */
 let sbPreisClient = null;
@@ -736,7 +742,8 @@ function uebersichtHtml(korb) {
   const regeln = [
     ["firma", (v) => v.trim() !== "", "Ihr Unternehmen – Unternehmen: Bitte geben Sie den Namen Ihres Unternehmens ein."],
     ["branche", (v) => v !== "", "Ihr Unternehmen – Branche: Bitte wählen Sie eine Branche (oder „Sonstiges“)."],
-    ["ansprechperson", (v) => v.trim() !== "", "Ihr Unternehmen – Ansprechperson: Bitte geben Sie Vor- und Nachnamen ein."],
+    ["vorname", (v) => v.trim() !== "" && v.trim().length <= 70, "Ihr Unternehmen – Vorname: Bitte geben Sie den Vornamen ein (höchstens 70 Zeichen)."],
+    ["nachname", (v) => v.trim() !== "" && v.trim().length <= 70, "Ihr Unternehmen – Nachname: Bitte geben Sie den Nachnamen ein (höchstens 70 Zeichen)."],
     ["email", (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()), "Ihr Unternehmen – E-Mail-Adresse: Bitte geben Sie eine gültige Adresse ein, z. B. name@beispiel.de."],
     ["telefon", (v) => v.trim() === "" || /^[+0-9 ()/-]{6,20}$/.test(v.trim()), "Ihr Unternehmen – Telefon: Bitte nur Ziffern, Leerzeichen, +, /, ( ) oder - verwenden (6 bis 20 Zeichen)."],
     ["rech-strasse", (v) => v.trim() !== "", `${RECH} – Straße und Hausnummer: Bitte ausfüllen.`],
@@ -782,14 +789,29 @@ function uebersichtHtml(korb) {
     const b2b = document.getElementById("unternehmen");
     const b2bText = "Prüfen und absenden: Bitte bestätigen Sie, dass Sie für ein Unternehmen anfragen.";
     if (b2b.checked) fehlerLoeschen(b2b);
-    else { fehlerSetzen(b2b, b2bText); fehler.push(["unternehmen", b2bText]); }
+    else { fehlerSetzen(b2b, b2bText); privatHinweis(document.getElementById("unternehmen-fehler")); fehler.push(["unternehmen", b2bText, true]); }
     return fehler;
+  }
+
+  // Zusatz für Privatpersonen: Link zum Kontaktformular (als Element erzeugt, nicht als HTML-Text)
+  function privatHinweis(ziel) {
+    if (!ziel) return;
+    const satz = document.createElement("span");
+    satz.className = "privat-hinweis";
+    satz.append(" Sie sind eine Privatperson? Dann nutzen Sie bitte unser ");
+    const a = document.createElement("a");
+    a.href = BASIS + "kontakt.html";
+    a.textContent = "Kontaktformular";
+    satz.append(a, ".");
+    ziel.append(satz);
   }
 
   // Fehlerliste oben im Formular: zeigt nur, was noch fehlt
   function fehlerlisteZeigen(fehler) {
     fehlerBox.hidden = fehler.length === 0;
-    fehlerBox.querySelector("ul").innerHTML = fehler.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join("");
+    const ul = fehlerBox.querySelector("ul");
+    ul.innerHTML = fehler.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join("");
+    fehler.forEach(([, , privat], i) => { if (privat) privatHinweis(ul.children[i]); });
     fehlerBox.querySelector("h2").textContent = fehler.length === 1 ? "Bitte prüfen Sie 1 Angabe" : `Bitte prüfen Sie ${fehler.length} Angaben`;
   }
 
@@ -799,29 +821,31 @@ function uebersichtHtml(korb) {
   form.addEventListener("change", nachpruefen);
 
   // Angemeldet? Dann wird die Anfrage im Kundenkonto gespeichert (R29); sonst nur PDF.
+  // Angemeldet: kein Hinweis (Wunsch 04.12.2026). Nicht angemeldet: Hinweis mit Link zur Anmeldung.
+  // Während der Prüfung steht nichts da, damit kein falscher Text aufblitzt.
   const kontoHinweis = document.createElement("p");
   kontoHinweis.className = "hinweis-box mt-15";
   kontoHinweis.id = "kasse-konto";
+  kontoHinweis.hidden = true;
+  kontoHinweis.innerHTML = "Sie sind nicht angemeldet: Die Anfrage wird nicht gespeichert, Sie erhalten sie als PDF. Mit Kundenkonto sehen Sie Ihre Anfragen später in Mein Konto: <a href=\"" + BASIS + "anmelden.html\">Anmelden</a>.";
   fehlerBox.insertAdjacentElement("beforebegin", kontoHinweis);
-  kontoHinweis.textContent = "Anmeldung wird geprüft …";
-  aktuelleSitzung().then((s) => {
-    if (s) {
-      kontoHinweis.innerHTML = "Sie sind angemeldet: Wir speichern die Anfrage in Ihrem Kundenkonto. Sie finden sie danach in <a href=\"" + BASIS + "konto.html\">Mein Konto</a>.";
-      // leere Felder aus dem Konto vorbelegen (nur im Formular, nichts wird im Browser gespeichert)
-      const meta = s.user.user_metadata || {};
-      const name = [meta.vorname, meta.nachname].filter(Boolean).join(" ");
-      if (name && !wert("ansprechperson")) form.elements.ansprechperson.value = name;
-      if (s.user.email && !wert("email")) form.elements.email.value = s.user.email;
-    } else {
-      kontoHinweis.innerHTML = "Sie sind nicht angemeldet: Die Anfrage wird nicht gespeichert, Sie erhalten sie als PDF. Mit Kundenkonto sehen Sie Ihre Anfragen später in Mein Konto: <a href=\"" + BASIS + "anmelden.html\">Anmelden</a>.";
-    }
+  anmeldungGeprueft.then((s) => {
+    kontoHinweis.hidden = Boolean(s);
+    if (!s) return;
+    // leere Felder aus dem Konto vorbelegen (nur im Formular, nichts wird im Browser gespeichert)
+    const meta = s.user.user_metadata || {};
+    const txt = (x) => (typeof x === "string" ? x.trim().slice(0, 70) : "");
+    if (txt(meta.vorname) && !wert("vorname")) form.elements.vorname.value = txt(meta.vorname);
+    if (txt(meta.nachname) && !wert("nachname")) form.elements.nachname.value = txt(meta.nachname);
+    if (s.user.email && !wert("email")) form.elements.email.value = s.user.email;
   });
+  document.addEventListener("bc:abgemeldet", () => { kontoHinweis.hidden = false; });
 
   // Eingaben für Speichern und PDF (nur im Arbeitsspeicher, nie im Browser-Speicher)
   function anfrageDaten() {
     const w = (n) => wert(n).trim();
     return {
-      firma: w("firma"), branche: w("branche"), anrede: w("anrede"), ansprechperson: w("ansprechperson"),
+      firma: w("firma"), branche: w("branche"), anrede: w("anrede"), vorname: w("vorname"), nachname: w("nachname"),
       email: w("email"), telefon: w("telefon"),
       rechnung: { strasse: w("rech-strasse"), plz: w("rech-plz"), ort: w("rech-ort") },
       standort: { strasse: w("strasse"), plz: w("plz"), ort: w("ort") },
@@ -831,7 +855,7 @@ function uebersichtHtml(korb) {
     };
   }
   const fuerDatenbank = (d) => ({
-    firma: d.firma, branche: d.branche, anrede: d.anrede, ansprechperson: d.ansprechperson, email: d.email, telefon: d.telefon,
+    firma: d.firma, branche: d.branche, anrede: d.anrede, vorname: d.vorname, nachname: d.nachname, email: d.email, telefon: d.telefon,
     rech_strasse: d.rechnung.strasse, rech_plz: d.rechnung.plz, rech_ort: d.rechnung.ort,
     strasse: d.standort.strasse, plz: d.standort.plz, ort: d.standort.ort,
     parkplaetze: d.parkplaetze, malo: d.malo, melo: d.melo, modell: d.modellCode, nachricht: d.nachricht,
@@ -1036,7 +1060,9 @@ function anfragePdfBausteine(d) {
     zeile("Unternehmen", d.firma),
     zeile("Branche", d.branche),
     titel("Ansprechperson"),
-    zeile("Name", [ANREDE_TEXT[d.anrede] || "", d.ansprechperson].join(" ").trim()),
+    zeile("Anrede", ANREDE_TEXT[d.anrede] || ""),
+    zeile("Vorname", d.vorname),
+    zeile("Nachname", d.nachname),
     zeile("E-Mail", d.email),
     zeile("Telefon", d.telefon),
     titel("Rechnungsadresse"),
@@ -1356,7 +1382,7 @@ async function kontoDatenLaden(kontoId) {
 /* Bestellungen der eigenen Firma (Zugriffsregel F4) mit Status, Technik und freigegebenem Angebot */
 async function bestellungenLaden() {
   const b = await mitFrist(sb().from("bestellung")
-    .select("bestellung_id,bestellnummer,erstellt_am,nachricht,standort(strasse_hausnr,plz,ort,anzahl_parkplaetze,malo_id,melo_id),modell(code,bezeichnung),ansprechperson(anrede,name,email,telefon),bestellposition(menge,produkt(slug,name)),angebot(angebot_id,angebotsnummer,version,gueltig_bis,freigegeben_am)")
+    .select("bestellung_id,bestellnummer,erstellt_am,nachricht,standort(strasse_hausnr,plz,ort,anzahl_parkplaetze,malo_id,melo_id),modell(code,bezeichnung),ansprechperson(anrede,vorname,nachname,email,telefon),bestellposition(menge,produkt(slug,name)),angebot(angebot_id,angebotsnummer,version,gueltig_bis,freigegeben_am)")
     .order("erstellt_am", { ascending: false }));
   if (b.error) throw abfrageFehler(b);
   const zeilen = b.data || [];
@@ -1418,7 +1444,7 @@ function bestellungenHtml(liste, fehler) {
         <dl>
           <div><dt>Status</dt><dd>${st ? `${esc(st.status)} (seit ${esc(datumText(st.status_seit))})` : "noch ohne Status"}</dd></div>
           <div><dt>Datum</dt><dd>${esc(datumText(z.erstellt_am))}</dd></div>
-          ${ap ? `<div><dt>Ansprechperson</dt><dd>${esc([ANREDE_TEXT[ap.anrede] || "", ap.name].join(" ").trim())}<br>${esc(ap.email)}${ap.telefon ? `<br>${esc(ap.telefon)}` : ""}</dd></div>` : ""}
+          ${ap ? `<div><dt>Ansprechperson</dt><dd>${esc([ANREDE_TEXT[ap.anrede] || "", ap.vorname, ap.nachname].join(" ").trim())}<br>${esc(ap.email)}${ap.telefon ? `<br>${esc(ap.telefon)}` : ""}</dd></div>` : ""}
           <div><dt>Standort</dt><dd>${sto ? esc(`${sto.strasse_hausnr}, ${sto.plz} ${sto.ort}`) : ""}${sto && sto.anzahl_parkplaetze != null ? `<br><span class="klein-text">${esc(sto.anzahl_parkplaetze)} Parkplätze</span>` : ""}</dd></div>
           <div><dt>Netzanschluss</dt><dd>${esc(netz)}</dd></div>
           <div><dt>Modell</dt><dd>${esc(z.modell ? z.modell.bezeichnung : "")}</dd></div>
@@ -1439,6 +1465,68 @@ function feldHtml(id, label, typ, auto, wert, frei, hilfe) {
       <input id="${id}" name="${id}" type="${typ}" autocomplete="${auto}" value="${esc(wert || "")}"${typ === "text" && id.endsWith("plz") ? ' inputmode="numeric" maxlength="5"' : ""} aria-describedby="${besch}">
       ${hilfe ? `<p class="feld-hilfe" id="${id}-hilfe">${esc(hilfe)}</p>` : ""}<p class="feld-fehler" id="${id}-fehler"></p>
     </div>`;
+}
+
+/* Mein Konto: Zugang löschen (Version 12, Entscheidung R37; Art. 17 DSGVO).
+   Die Datenbank-Funktion konto_loeschen() löscht in einem Zug: Anmeldung, Konto, Anfragen ohne Angebot
+   oder Auftrag und nicht mehr gebrauchte Datensätze. Anfragen mit Angebot oder Auftrag bleiben gesperrt
+   (Aufbewahrungspflicht). Admins löschen nur im SQL Editor, deshalb fehlt der Bereich für sie. */
+function loeschenHtml() {
+  return `<section class="loeschen-bereich mt-2" aria-labelledby="loeschen-titel">
+      <h2 id="loeschen-titel">Zugang löschen</h2>
+      <p>Wir löschen sofort Ihre Anmeldedaten (E-Mail-Adresse, Passwort, Name) und Ihre Anfragen, zu denen es noch kein Angebot und keinen Auftrag gibt.</p>
+      <p class="klein-text">Anfragen mit Angebot oder Auftrag müssen wir aus steuer- und handelsrechtlichen Gründen aufbewahren (8 Jahre). Sie werden gesperrt und nur dafür genutzt. Mehr dazu in der <a href="${BASIS}datenschutz.html#konto-loeschen">Datenschutzerklärung</a>.</p>
+      <p class="feld-fehler" id="loeschen-status" role="alert"></p>
+      <div class="check">
+        <input type="checkbox" id="loeschen-ok" aria-describedby="loeschen-ok-fehler">
+        <label for="loeschen-ok">Ich möchte meinen Zugang endgültig löschen. Das kann nicht rückgängig gemacht werden.</label>
+      </div>
+      <p class="feld-fehler" id="loeschen-ok-fehler"></p>
+      <button class="btn btn-loeschen" type="button" id="loeschen-knopf">Zugang löschen</button>
+    </section>`;
+}
+
+function zugangLoeschenStarten(app) {
+  const knopf = document.getElementById("loeschen-knopf");
+  if (!knopf) return;
+  const ok = document.getElementById("loeschen-ok");
+  const status = document.getElementById("loeschen-status");
+  ok.addEventListener("change", () => { if (ok.checked) fehlerLoeschen(ok); });
+  knopf.addEventListener("click", async () => {
+    if (knopf.getAttribute("aria-disabled") === "true") return;
+    status.textContent = "";
+    if (!ok.checked) {
+      fehlerSetzen(ok, "Zugang löschen: Bitte bestätigen Sie mit dem Haken, dass Sie Ihren Zugang endgültig löschen möchten.");
+      ok.focus();
+      ansage("Bitte bestätigen Sie zuerst mit dem Haken.");
+      return;
+    }
+    knopf.setAttribute("aria-disabled", "true");
+    knopf.textContent = "Wird gelöscht …";
+    try {
+      const { data, error } = await mitFrist(sb().rpc("konto_loeschen"));
+      if (error) throw error;
+      eigeneAbmeldung = true;
+      try { await sb().auth.signOut({ scope: "local" }); } catch (f) { /* Anmeldung ist ohnehin gelöscht */ }
+      kontoKopf(false);
+      const behalten = data && Number(data.aufbewahrt) > 0
+        ? ` ${data.aufbewahrt === 1 ? "Eine Anfrage mit Angebot oder Auftrag bleibt" : `${data.aufbewahrt} Anfragen mit Angebot oder Auftrag bleiben`} wegen der Aufbewahrungspflicht gesperrt gespeichert.`
+        : "";
+      kontoErgebnis(app, "Ihr Zugang ist gelöscht.",
+        `Ihre Anmeldedaten und Ihre Anfragen ohne Angebot oder Auftrag sind gelöscht.${behalten} Sie können jederzeit einen neuen Zugang anlegen.`,
+        `<p class="textlinks">${knopfLink("index.html", "Zur Startseite")}</p>`);
+      melde("Ihr Zugang ist gelöscht.", null, { stumm: true });
+    } catch (f) {
+      const code = f && f.code;
+      status.textContent = code === "PGRST202"
+        ? "Die Funktion zum Löschen fehlt in der Datenbank (alte Version). Bitte schema.sql im SQL Editor ausführen."
+        : (f && f.message && /SQL Editor/.test(f.message)) ? "Admin-Zugänge werden nur im SQL Editor gelöscht."
+        : kontoFehlerText(f);
+      knopf.removeAttribute("aria-disabled");
+      knopf.textContent = "Zugang löschen";
+      melde(status.textContent);
+    }
+  });
 }
 
 let eigeneAbmeldung = false;
@@ -1532,7 +1620,8 @@ async function seiteKonto({ session, fehler, linkFehler, kamMitCode }) {
     ${teil}
     <div class="knopfreihe">
       <button class="btn btn-hell-rand" type="button" id="abmelden">Abmelden</button>
-    </div>`;
+    </div>
+    ${daten && daten.admin ? "" : loeschenHtml()}`;
 
   const neu = document.getElementById("konto-neu");
   if (neu) neu.addEventListener("click", () => location.reload());
@@ -1546,7 +1635,7 @@ async function seiteKonto({ session, fehler, linkFehler, kamMitCode }) {
       anfragePdfLaden({
         nummer: z.bestellnummer, datum: z.erstellt_am, gespeichert: true,
         firma: kunde ? kunde.firmenname : "", branche: kunde && kunde.branche ? kunde.branche.bezeichnung : "",
-        anrede: ap.anrede || "", ansprechperson: ap.name || name, email: ap.email || user.email || "", telefon: ap.telefon || "",
+        anrede: ap.anrede || "", vorname: ap.vorname || meta.vorname || "", nachname: ap.nachname || meta.nachname || "", email: ap.email || user.email || "", telefon: ap.telefon || "",
         rechnung: { strasse: kunde ? kunde.rechnung_strasse_hausnr : "", plz: kunde ? kunde.rechnung_plz : "", ort: kunde ? kunde.rechnung_ort : "" },
         standort: { strasse: sto.strasse_hausnr || "", plz: sto.plz || "", ort: sto.ort || "" },
         parkplaetze: sto.anzahl_parkplaetze != null ? String(sto.anzahl_parkplaetze) : "", malo: sto.malo_id || "", melo: sto.melo_id || "",
@@ -1574,6 +1663,8 @@ async function seiteKonto({ session, fehler, linkFehler, kamMitCode }) {
       `<p class="textlinks">${knopfLink("index.html", "Zur Startseite")} ${knopfLink("anmelden.html", "Wieder anmelden", "btn-hell-rand")}</p>`);
     melde("Sie sind abgemeldet.", null, { stumm: true });
   });
+
+  zugangLoeschenStarten(app);
 
   if (!person) return;
   // Firmensitz: alle drei Felder oder keines
@@ -1756,7 +1847,7 @@ async function seiteAdmin({ session, fehler }) {
     esc(rolleText(k.rolle)), esc(k.firmenname || "noch keine Anfrage"), esc(k.ort || ""), esc(datumText(k.erstellt_am))
   ]);
   const bestellZeilen = bestellungen.map((b) => [
-    esc(b.bestellnummer), esc(datumText(b.erstellt_am)), esc(b.firmenname), esc(b.ansprechperson) + (b.ist_gast ? " (Gast)" : ""),
+    esc(b.bestellnummer), esc(datumText(b.erstellt_am)), esc(b.firmenname), esc(b.ansprechperson_vorname || ""), esc(b.ansprechperson_nachname || "") + (b.ist_gast ? " (Gast)" : ""),
     esc(b.standort), esc(b.modell), b.status ? `${esc(b.status)}<br><span class="klein-text">seit ${esc(datumText(b.status_seit))}</span>` : "noch ohne Status",
     esc(b.zustaendiger_mitarbeiter || "nicht zugewiesen")
   ]);
@@ -1775,7 +1866,7 @@ async function seiteAdmin({ session, fehler }) {
     </section>
     <section aria-labelledby="bestellungen-titel">
       <h2 class="mt-2" id="bestellungen-titel" tabindex="-1">Bestellungen</h2>
-      ${tabelleHtml("bestellungen-titel", "Alle Bestellungen", ["Nummer", "Datum", "Unternehmen", "Ansprechperson", "Standort", "Modell", "Status", "Zuständig"], bestellZeilen, "Noch keine Bestellungen.")}
+      ${tabelleHtml("bestellungen-titel", "Alle Bestellungen", ["Nummer", "Datum", "Unternehmen", "Vorname", "Nachname", "Standort", "Modell", "Status", "Zuständig"], bestellZeilen, "Noch keine Bestellungen.")}
     </section>`;
   if (ladeFehler.length) { document.getElementById("admin-ladefehler").focus(); melde("Nicht alles konnte geladen werden. Die Liste steht oben."); }
 
@@ -2080,6 +2171,7 @@ async function anmeldungStarten() {
   if (!dbEingerichtet() || !window.supabase) {
     kontoKopf(false);
     statGruppeFestlegen(null);
+    anmeldungGeprueftSetzen(null);
     if (seitenStart) kontoNichtEingerichtet();
     return;
   }
@@ -2112,6 +2204,7 @@ async function anmeldungStarten() {
   }
   kontoKopf(Boolean(session));
   statGruppeFestlegen(session);
+  anmeldungGeprueftSetzen(session);
   linkAufraeumen();
   if (seitenStart) seitenStart({
     session, fehler,

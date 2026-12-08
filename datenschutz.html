@@ -12,10 +12,10 @@
   <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=20261204e">
+  <link rel="stylesheet" href="css/style.css?v=20261204f">
   <script src="js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
-  <script src="js/supabase-config.js?v=20261204e" defer></script>
-  <script src="js/app.js?v=20261204e" defer></script>
+  <script src="js/supabase-config.js?v=20261204f" defer></script>
+  <script src="js/app.js?v=20261204f" defer></script>
 </head>
 <body>
 
@@ -95,12 +95,20 @@
           <h2>3. Warenkorb im Browser (sessionStorage)</h2>
           <p>Damit Ihr Warenkorb beim Seitenwechsel erhalten bleibt, speichern wir Produkt und Anzahl im Speicher Ihres Browsers. Keine personenbezogenen Daten, keine Übertragung an uns. Gelöscht beim Schließen des Tabs oder nach dem Absenden. Technisch notwendig (§ 25 Abs. 2 Nr. 2 TDDDG), keine Einwilligung nötig.</p>
           <h2>4. Anfrage</h2>
-          <p>Für Ihre Anfrage verarbeiten wir: Unternehmen, Branche, Anrede (freiwillig), Ansprechperson, E-Mail, Telefon (freiwillig), Rechnungsadresse (Straße, PLZ, Ort), Standort der Ladeinfrastruktur (Straße, PLZ, Ort; dorthin wird auch geliefert), Marktlokations- und Messlokations-ID (freiwillig), Anzahl Parkplätze (freiwillig), Modell, Nachricht (freiwillig) und die angefragten Produkte. Zweck: Angebot erstellen und Rückfragen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Maßnahmen). Speicherdauer: Anfragen mit Auftrag 8 Jahre nach Ende des Kalenderjahres (Handels- und Steuerrecht, § 257 HGB, § 147 AO); Anfragen ohne Auftrag nur so lange wie nötig, höchstens [DAUER PRÜFEN].</p>
+          <p>Für Ihre Anfrage verarbeiten wir: Unternehmen, Branche, Anrede (freiwillig), Vorname und Nachname der Ansprechperson, E-Mail, Telefon (freiwillig), Rechnungsadresse (Straße, PLZ, Ort), Standort der Ladeinfrastruktur (Straße, PLZ, Ort; dorthin wird auch geliefert), Marktlokations- und Messlokations-ID (freiwillig), Anzahl Parkplätze (freiwillig), Modell, Nachricht (freiwillig) und die angefragten Produkte. Zweck: Angebot erstellen und Rückfragen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Maßnahmen). Speicherdauer: Anfragen mit Auftrag 8 Jahre nach Ende des Kalenderjahres (Handels- und Steuerrecht, § 257 HGB, § 147 AO); Anfragen ohne Auftrag nur so lange wie nötig, höchstens [DAUER PRÜFEN].</p>
           <p>Sind Sie angemeldet, speichern wir die Anfrage mit diesen Angaben in Ihrem Kundenkonto (Supabase, Frankfurt, siehe 4a); Sie sehen sie danach unter „Mein Konto“. Ohne Anmeldung speichern wir nichts. In beiden Fällen erzeugt Ihr Browser eine PDF der Anfrage; sie wird nur auf Ihrem Gerät erstellt und nicht an uns übertragen. Gespeicherte Anfragen sehen Sie und die Kolleginnen und Kollegen Ihres Unternehmens mit eigenem Konto sowie die Administratoren der BESSCharger GmbH.</p>
           <h2>4a. Kundenkonto und Anmeldung</h2>
-          <p>Für ein Kundenkonto verarbeiten wir Vorname, Nachname, E-Mail-Adresse und Ihr Passwort (nur verschlüsselt als Prüfwert gespeichert). Wenn Ihrem Konto bereits ein Unternehmen zugeordnet ist, können Sie dort Telefon und Adressen ändern. Zweck: Anmeldung und Verwaltung Ihrer Angaben. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Speicherdauer: bis zur Löschung des Kontos, [DAUER PRÜFEN].</p>
+          <p>Für ein Kundenkonto verarbeiten wir Vorname, Nachname, E-Mail-Adresse und Ihr Passwort (nur verschlüsselt als Prüfwert gespeichert). Wenn Ihrem Konto bereits ein Unternehmen zugeordnet ist, können Sie dort Telefon und Adressen ändern. Zweck: Anmeldung und Verwaltung Ihrer Angaben. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Speicherdauer: bis Sie Ihren Zugang löschen (siehe unten), [DAUER PRÜFEN].</p>
           <p>Kundenkonto, Produktdaten und Preise liegen bei [Supabase, NAME UND ADRESSE DES ANBIETERS] in einem Rechenzentrum in Frankfurt am Main (Auftragsverarbeitung nach Art. 28 DSGVO, [VERTRAG PRÜFEN]). Beim Laden von Seiten mit Preisen und bei der Anmeldung wird dabei Ihre IP-Adresse übertragen. E-Mails zur Bestätigung und zum Zurücksetzen des Passworts verschickt [ANBIETER PRÜFEN].</p>
           <p>Damit Sie beim Seitenwechsel angemeldet bleiben, speichern wir nach der Anmeldung einen Anmeldeschlüssel im Speicher Ihres Browsers (localStorage, Eintrag „bc-anmeldung“). Er wird beim Abmelden gelöscht. Technisch notwendig (§ 25 Abs. 2 Nr. 2 TDDDG), keine Einwilligung nötig. Ohne Anmeldung wird dort nichts gespeichert.</p>
+          <h3 id="konto-loeschen">Zugang löschen</h3>
+          <p>Sie können Ihren Zugang jederzeit selbst in „Mein Konto“ mit dem Button „Zugang löschen“ löschen (Recht auf Löschung, Art. 17 DSGVO). Dann löschen wir sofort:</p>
+          <ul>
+            <li>Ihre Anmeldedaten: E-Mail-Adresse, Passwort-Prüfwert, Vor- und Nachname aus der Registrierung,</li>
+            <li>Ihre Anfragen, zu denen es noch kein Angebot und keinen Auftrag gibt, mit allen Angaben (Positionen, Standort, Nachricht),</li>
+            <li>Ihre Daten als Ansprechperson und die Daten Ihres Unternehmens, wenn sie für keine andere Anfrage und keine Kollegin oder keinen Kollegen mehr gebraucht werden.</li>
+          </ul>
+          <p>Anfragen mit Angebot oder Auftrag sind Geschäftsunterlagen. Wir müssen sie aufbewahren (§ 257 HGB, § 147 AO; Ausnahme nach Art. 17 Abs. 3 lit. b DSGVO): 8 Jahre ab Ende des Kalenderjahres [FRIST PRÜFEN]. In dieser Zeit sind sie gesperrt und werden nur für diesen Zweck genutzt; danach werden sie gelöscht. Die Statistik enthält keine Verbindung zu Ihrem Konto und ist davon nicht betroffen. Ihren Anmeldeschlüssel im Browser löschen wir dabei ebenfalls.</p>
           <h2 id="statistik">4b. Statistik (nur mit Einwilligung, Ausnahme: anonyme Seitenaufrufe)</h2>
           <p><strong>Zweck:</strong> Wir möchten verstehen, wie unser Shop genutzt wird, um ihn zu verbessern: welche Seiten und Produkte gefragt sind, wie viele Besucher etwas in den Warenkorb legen und wo Anfragen abbrechen. Die Messung bauen wir selbst; es gibt <strong>keine Drittanbieter</strong> (kein Google Analytics, keine Werbenetzwerke).</p>
           <p><strong>Mit Ihrer Einwilligung</strong> (Banner „Statistik erlauben“) speichern wir eine zufällige Sitzungsnummer im Speicher Ihres Browsers (sessionStorage, „bc-statistik-sitzung“). Damit fassen wir die Seitenaufrufe einer Sitzung zusammen. Erfasst werden: welche Seite (nur der Pfad, ohne Parameter), welches Produkt, Anzahl und Warenwert netto beim Warenkorb, dass das Anfrageformular begonnen und eine Anfrage gesendet wurde (ohne Inhalt und ohne Anfragenummer), PDF-Download, Kontaktformular gesendet (ohne Inhalt), Registrierung oder Anmeldung (ohne Konto-ID), Herkunft (direkt, Suchmaschine, andere Website), Gerätetyp (Handy, Tablet, Desktop nach Fensterbreite), Nutzergruppe (Besucher, Kunde, Administrator; keine Kennung) und der Zeitpunkt. Rechtsgrundlage: Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).</p>

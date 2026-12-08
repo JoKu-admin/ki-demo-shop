@@ -925,3 +925,14 @@ details.faq-ober > .faq-fragen { padding: 0 0 1rem .75rem; border-left: 3px soli
 .stat-tabelle summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
 .stat-zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; }
 @media (max-width: 820px) { .stat-zwei { grid-template-columns: 1fr; } .stat-gruppen { grid-column: auto; } }
+
+/* Version 12 (04.12.2026): lesbarer Link auf Weiß, Zugang löschen, Hinweis für Privatpersonen */
+.sek-weiss .mehr { color: var(--nacht); }
+.loeschen-bereich { margin-top: 2rem; padding: 1.25rem; border: 2px solid var(--fehler); border-radius: var(--radius); background: var(--weiss); color: var(--nacht); }
+.loeschen-bereich h2 { color: var(--fehler); font-size: 1.25rem; margin-bottom: .5rem; }
+.loeschen-bereich p + p, .loeschen-bereich .check { margin-top: .5rem; }
+.btn-loeschen { margin-top: .75rem; background: var(--fehler); color: var(--weiss); border-color: var(--fehler); }
+.btn-loeschen:hover { box-shadow: 0 10px 26px rgba(164, 22, 26, .35); }
+.btn-loeschen[aria-disabled="true"] { opacity: .7; cursor: progress; }
+.privat-hinweis { display: block; margin-top: .25rem; font-weight: 400; color: var(--nacht); }
+.privat-hinweis a { color: var(--nacht); font-weight: 700; }
