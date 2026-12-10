@@ -12,10 +12,10 @@
   <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="img/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=20261204f">
+  <link rel="stylesheet" href="css/style.css?v=20261210k">
   <script src="js/vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" defer></script>
-  <script src="js/supabase-config.js?v=20261204f" defer></script>
-  <script src="js/app.js?v=20261204f" defer></script>
+  <script src="js/supabase-config.js?v=20261210k" defer></script>
+  <script src="js/app.js?v=20261210k" defer></script>
 </head>
 <body>
 
@@ -82,9 +82,10 @@
             <li>Wir erheben nur Daten, die für Ihre Anfrage nötig sind.</li>
             <li>Keine Werbung, keine fremden Schriften, keine Drittanbieter. Einziger externer Dienst ist unsere Datenbank bei Supabase (Rechenzentrum Frankfurt, Abschnitt 4a).</li>
             <li>Eine eigene Statistik zählt mit Ihrer Einwilligung, wie der Shop genutzt wird; ohne Einwilligung nur anonyme Seitenaufrufe. Keine Namen, keine E-Mail-Adressen, 30 Tage (Abschnitt 4b). Widerruf jederzeit über „Cookie-Einstellungen“ unten auf jeder Seite.</li>
+            <li>Den KI-Assistenten BESSI nutzen Sie nur mit eigener Einwilligung. Ihre Fragen gehen über unseren Server an den KI-Anbieter Anthropic (USA). Gespeichert wird anonymisiert, Texte 30 Tage (Abschnitt 4c).</li>
             <li>Ihr Warenkorb liegt nur in Ihrem Browser und wird nach der Anfrage gelöscht.</li>
             <li>Wenn Sie ein Kundenkonto anlegen, bleibt Ihre Anmeldung bis zum Abmelden in Ihrem Browser gespeichert.</li>
-            <li>Demo: Anfrage und Kontaktformular senden keine E-Mails. Gespeichert werden nur Kundenkonten und die Anfragen angemeldeter Kunden (Abschnitte 4 und 4a).</li>
+            <li>Demo: Anfrage und Kontaktformular senden keine E-Mails. Gespeichert werden nur Kundenkonten, die Anfragen angemeldeter Kunden (Abschnitte 4 und 4a), die Statistik (4b) und anonymisierte KI-Chats (4c).</li>
           </ul>
           <h2>1. Verantwortlicher</h2>
           <p>BESSCharger GmbH, [ADRESSE], [PLZ] Würzburg, [TELEFON], [E-MAIL]</p>
@@ -130,17 +131,39 @@
               </tbody>
             </table>
           </div>
+          <h2 id="ki-chat">4c. KI-Assistent „BESSI“ (nur mit Einwilligung)</h2>
+          <p><strong>Was BESSI ist:</strong> Ein Chat mit einer künstlichen Intelligenz (KI), kein Mensch (Hinweis nach Art. 50 der KI-Verordnung). BESSI beantwortet Fragen zu dieser Website, zu Produkten, Leistungen und Abläufen. Die Antworten erzeugt ein Sprachmodell; sie können Fehler enthalten und sind unverbindlich. BESSI nimmt keine Bestellungen, Reklamationen oder Beschwerden an, gibt keine Rabatte und keine Rechtsberatung. Dafür verweist BESSI an unseren Service.</p>
+          <p><strong>Einwilligung:</strong> Der Chat ist nur nutzbar, wenn Sie beim ersten Öffnen des Chatfensters auf „Einverstanden, Chat starten“ klicken (alternativ in den „Cookie-Einstellungen“ unter „KI-Assistent BESSI“). Ihre Zustimmung merken wir 6 Monate im Browser (localStorage, „bc-ki“). Sie ist getrennt von der Statistik und freiwillig; der Shop funktioniert ohne sie genauso. Rechtsgrundlage: Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG [PRÜFEN].</p>
+          <p><strong>Was verarbeitet wird:</strong> Ihre Frage (höchstens 500 Zeichen), die letzten 10 Nachrichten des Gesprächs, eine zufällige Gesprächsnummer, die Seite (nur Pfad) und der Gerätetyp. Bitte geben Sie <strong>keine personenbezogenen Daten</strong> ein (Namen, Adressen, Telefonnummern, E-Mail-Adressen, Bankdaten).</p>
+          <p><strong>Weg der Daten:</strong> Ihr Browser sendet die Frage an unsere Funktion bei [Supabase, NAME UND ADRESSE DES ANBIETERS] (Rechenzentrum Frankfurt am Main). Diese leitet die Frage mit dem Gesprächsverlauf an den KI-Anbieter [Anthropic, NAME UND ADRESSE DES ANBIETERS] weiter (USA). Ihre IP-Adresse geht nicht an den KI-Anbieter. Übermittlung in die USA: [GRUNDLAGE PRÜFEN, z. B. Angemessenheitsbeschluss oder Standardvertragsklauseln; Auftragsverarbeitung und Aufbewahrung beim Anbieter laut dessen Bedingungen PRÜFEN].</p>
+          <p><strong>Speicherung bei uns:</strong> Bevor wir Frage und Antwort speichern, ersetzen wir personenbezogene Angaben durch Platzhalter wie [NAME], [E-MAIL], [TELEFON], [ADRESSE], [IBAN] und [KONTO] (zuerst feste Muster, dann ein zweiter KI-Aufruf). Gelingt das nicht, speichern wir keinen Text. Die anonymisierten Texte liegen nur in unserer Datenbank. Lesen können sie nur unsere Administratoren, im Supabase-Verwaltungsbereich und in der geschützten Verwaltung dieser Website (Auswertung „Alle Gespräche“). Sie werden nach <strong>30 Tagen</strong> gelöscht. Zusätzlich speichern wir Kennzahlen ohne Text (Zeitpunkt, Seite, Gerätetyp, Tokens, Kosten, Antwortzeit, Status, Modell, Version der Anweisung, Ihre Bewertung „hilfreich“) 13 Monate [DAUER PRÜFEN]. Zweck: Antworten verbessern, Kosten und Missbrauch kontrollieren. Keine Verbindung zu Kundenkonto, Anfrage oder Statistik.</p>
+          <p><strong>Schutz vor Missbrauch:</strong> Je Gespräch sind 10 Fragen möglich, je Besucher 50 am Tag. Dafür bilden wir aus Ihrer IP-Adresse, einem geheimen Wert und dem Datum eine Prüfsumme (Hash). Die IP-Adresse selbst speichern wir nicht; die Prüfsumme wird am Folgetag gelöscht. Rechtsgrundlage: berechtigtes Interesse an Sicherheit und Kostenkontrolle (Art. 6 Abs. 1 lit. f DSGVO) [PRÜFEN].</p>
+          <p><strong>Im Browser:</strong> Gesprächsnummer und Verlauf liegen im sessionStorage („bc-chat“) und werden beim Schließen des Tabs gelöscht.</p>
+          <p><strong>Widerruf:</strong> jederzeit über „Cookie-Einstellungen“ unten auf jeder Seite (Haken bei „KI-Assistent BESSI“ entfernen oder „Nur notwendige“). Die Zustimmung und der Verlauf im Browser werden sofort gelöscht. Es gibt keine automatisierte Entscheidung und kein Profiling. <span class="demo-marke">Demo-Entwurf, rechtlich prüfen lassen.</span></p>
+          <div class="tabelle-rahmen" role="region" aria-labelledby="ki-chat" tabindex="0">
+            <table class="admin-tabelle">
+              <caption class="sr-only">KI-Assistent: Speicher-Einträge mit Zweck und Laufzeit</caption>
+              <thead><tr><th scope="col">Eintrag</th><th scope="col">Ort</th><th scope="col">Zweck</th><th scope="col">Laufzeit</th><th scope="col">Notwendig</th></tr></thead>
+              <tbody>
+                <tr><td>bc-ki</td><td>Browser (localStorage)</td><td>Ihre Zustimmung merken</td><td>6 Monate</td><td>ja, nur nach Zustimmung</td></tr>
+                <tr><td>bc-chat</td><td>Browser (sessionStorage)</td><td>Gesprächsnummer und Verlauf</td><td>bis der Tab geschlossen wird</td><td>nein, nur mit Einwilligung</td></tr>
+                <tr><td>Fragen und Antworten (anonymisiert)</td><td>Datenbank (Supabase, Frankfurt)</td><td>Antworten verbessern</td><td>30 Tage</td><td>nein, nur mit Einwilligung</td></tr>
+                <tr><td>Kennzahlen ohne Text</td><td>Datenbank (Supabase, Frankfurt)</td><td>Kosten, Qualität, Missbrauch</td><td>13 Monate</td><td>nein, nur mit Einwilligung</td></tr>
+                <tr><td>Prüfsumme der IP-Adresse</td><td>Datenbank (Supabase, Frankfurt)</td><td>Grenze je Besucher</td><td>bis zum Folgetag</td><td>nein, nur bei Nutzung des Chats</td></tr>
+              </tbody>
+            </table>
+          </div>
           <h2>5. Kontaktformular und E-Mail</h2>
           <p>Wenn Sie uns schreiben, verarbeiten wir Ihre Angaben, um die Anfrage zu beantworten. Rechtsgrundlage: Art. 6 Abs. 1 lit. b bzw. f DSGVO. Demo: Das Formular sendet nichts.</p>
           <h2>6. Weitergabe</h2>
-          <p>Wir geben Daten nur weiter, wenn es für das Projekt nötig ist, z. B. an Netzbetreiber oder Bauunternehmen: [EMPFÄNGER ERGÄNZEN]. Übermittlung in Drittländer: Supabase und GitHub sind Unternehmen mit Sitz in den USA; die Datenbank liegt in Frankfurt am Main. Ob und auf welcher Grundlage (z. B. Angemessenheitsbeschluss, Standardvertragsklauseln) Daten in die USA gelangen können: [PRÜFEN].</p>
+          <p>Wir geben Daten nur weiter, wenn es für das Projekt nötig ist, z. B. an Netzbetreiber oder Bauunternehmen: [EMPFÄNGER ERGÄNZEN]. Übermittlung in Drittländer: Supabase, GitHub und Anthropic (KI-Assistent, Abschnitt 4c) sind Unternehmen mit Sitz in den USA; die Datenbank liegt in Frankfurt am Main. Ob und auf welcher Grundlage (z. B. Angemessenheitsbeschluss, Standardvertragsklauseln) Daten in die USA gelangen können: [PRÜFEN].</p>
           <h2>7. Ihre Rechte</h2>
           <ul>
             <li>Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung (Art. 18), Datenübertragbarkeit (Art. 20)</li>
             <li>Widerspruch gegen Verarbeitungen nach Art. 6 Abs. 1 lit. f DSGVO (Art. 21)</li>
             <li>Beschwerde bei einer Datenschutz-Aufsichtsbehörde, z. B. Bayerisches Landesamt für Datenschutzaufsicht [PRÜFEN]</li>
           </ul>
-          <p>Stand: 04.12.2026 (Demo-Entwurf, rechtlich prüfen lassen)</p>
+          <p>Stand: 10.12.2026 (Demo-Entwurf, rechtlich prüfen lassen)</p>
         </div>
       </div>
     </div>

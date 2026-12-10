@@ -1168,6 +1168,53 @@ function kontoKopf(angemeldet) {
   });
 }
 
+// Menüpunkt „Admin“ nur für angemeldete Admins (per JS, damit der Kopf in allen HTML-Dateien gleich bleibt).
+// Nur Anzeige; den Zugriff schützt die Datenbank (RLS, Admin-Prüfung), nicht dieser Link.
+// Seiten des Admin-Bereichs (Reihenfolge = Untermenü)
+const ADMIN_SEITEN = [
+  ["admin.html", "Übersicht"], ["admin-produkte.html", "Produkte & Preise"], ["admin-bestellungen.html", "Bestellungen"],
+  ["admin-konten.html", "Konten"], ["admin-statistik.html", "Website-Statistik"], ["admin-chat.html", "KI-Chat BESSI"]
+];
+// Menüpunkt „Admin“ mit Aufklappmenü, nur für angemeldete Admins (per JS, Kopf im HTML bleibt überall gleich).
+// Knopf mit aria-expanded; schließt mit Esc, Klick außerhalb oder wenn der Fokus das Menü verlässt.
+function adminMenue(zeigen) {
+  document.querySelectorAll("[data-admin-menue]").forEach((li) => li.remove());
+  const ul = document.querySelector("#hauptnav ul");
+  if (!zeigen || !ul) return;
+  const hier = ADMIN_SEITEN.some(([datei]) => datei === SEITE);
+  const li = document.createElement("li");
+  li.dataset.adminMenue = "";
+  li.className = "admin-menue";
+  const knopf = document.createElement("button");
+  knopf.type = "button";
+  knopf.className = "admin-menue-knopf";
+  knopf.id = "admin-menue-knopf";
+  knopf.setAttribute("aria-expanded", "false");
+  knopf.setAttribute("aria-controls", "admin-untermenue");
+  knopf.textContent = "Admin";
+  if (hier) knopf.classList.add("admin-menue-aktiv");
+  const liste = document.createElement("ul");
+  liste.className = "admin-untermenue";
+  liste.id = "admin-untermenue";
+  liste.hidden = true;
+  ADMIN_SEITEN.forEach(([datei, text]) => {
+    const eintrag = document.createElement("li");
+    const a = document.createElement("a");
+    a.href = BASIS + datei;
+    a.textContent = text;
+    if (datei === SEITE) a.setAttribute("aria-current", "page");
+    eintrag.append(a);
+    liste.append(eintrag);
+  });
+  const setzen = (offen) => { knopf.setAttribute("aria-expanded", String(offen)); liste.hidden = !offen; };
+  knopf.addEventListener("click", () => setzen(liste.hidden));
+  li.addEventListener("keydown", (e) => { if (e.key === "Escape" && !liste.hidden) { setzen(false); knopf.focus(); } });
+  li.addEventListener("focusout", (e) => { if (!li.contains(e.relatedTarget)) setzen(false); });
+  document.addEventListener("click", (e) => { if (!li.contains(e.target)) setzen(false); });
+  li.append(knopf, liste);
+  ul.append(li);
+}
+
 // Höchstens AUTH_FRIST_MS warten, dann gilt die Verbindung als gestört
 function mitFrist(versprechen) {
   let uhr;
@@ -1694,9 +1741,9 @@ async function seiteKonto({ session, fehler, linkFehler, kamMitCode }) {
   });
 }
 
-/* Seite „Verwaltung“ (admin.html): nur Rolle ADMIN. Produkte mit Preis und „im Shop“ ändern,
-   Konten und Bestellungen lesen. Die Datenbank prüft die Rolle selbst (Zugriffsregeln, Funktionen);
-   die Seite zeigt Nicht-Admins nur „Kein Zugriff“. */
+/* Verwaltung (Admin-Bereich, sechs Seiten, siehe ADMIN_SEITEN): nur Rolle ADMIN. Produkte mit Preis und
+   „im Shop“ ändern, Konten und Bestellungen lesen. Die Datenbank prüft die Rolle selbst (Zugriffsregeln,
+   Funktionen); die Seiten zeigen Nicht-Admins nur „Kein Zugriff“. Hier: Helfer für die Produktkarten. */
 const heuteUtc = () => new Date().toISOString().slice(0, 10);   // „heute“ wie in der Datenbank (UTC)
 // Fehler der Datenbank: eigene deutsche Meldungen der Funktionen und Trigger direkt zeigen
 function adminFehlerText(f) {
@@ -1717,12 +1764,12 @@ async function adminProdukteLaden() {
     mitFrist(sb().from("produkt")
       .select("produkt_id,slug,name,ist_aktiv,produkttyp(code,bezeichnung),produkt_preis(produkt_preis_id,preis_netto,gueltig_ab,gueltig_bis)")
       .order("produkt_id")),
-    mitFrist(sb().from("v_shop_produkte").select("slug,preis_netto"))
+    mitFrist(sb().from("v_shop_produkte").select("slug,preis_netto,preis_brutto"))
   ]);
   if (p.error) throw abfrageFehler(p);
   if (s.error) throw abfrageFehler(s);
-  const shopPreis = new Map((s.data || []).map((r) => [r.slug, r.preis_netto]));
-  return (p.data || []).map((r) => ({ ...r, shopPreis: shopPreis.get(r.slug) }));
+  const shop = new Map((s.data || []).map((r) => [r.slug, r]));
+  return (p.data || []).map((r) => ({ ...r, shopPreis: (shop.get(r.slug) || {}).preis_netto, shopBrutto: (shop.get(r.slug) || {}).preis_brutto }));
 }
 
 function adminProduktHtml(pr) {
@@ -1813,8 +1860,18 @@ function tabelleHtml(titelId, titel, kopf, zeilen, leerText) {
     </div>`;
 }
 
-async function seiteAdmin({ session, fehler }) {
-  const app = document.getElementById("admin-app");
+/* ===== Admin-Bereich: sechs Seiten mit Untermenü „Admin“ (Entscheidung 10.12.2026) =====
+   admin.html (Übersicht), admin-produkte.html, admin-bestellungen.html, admin-konten.html,
+   admin-statistik.html (Website-Statistik), admin-chat.html (KI-Chat BESSI).
+   Jede Seite prüft die Rolle ADMIN selbst; die Datenbank prüft sie zusätzlich (Regeln, Funktionen). */
+const ADMIN_PFAD = location.pathname.replace(/[^/]*$/, "");   // z. B. "/" oder "/ki-demo-shop/"
+const isoTag = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const tageZurueck = (n) => { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), h.getDate() - n + 1); };
+const USD = new Intl.NumberFormat("de-DE", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const zahlN = (x) => Number(x) || 0;
+
+// Zugang prüfen: ohne Anmeldung oder ohne Rolle ADMIN nur „Kein Zugriff“
+async function adminZugang(app, session, fehler) {
   const keinZugriff = (text) => {
     app.innerHTML = `<div class="bestaetigung">
         <h2 id="ergebnis-titel">Kein Zugriff</h2>
@@ -1823,60 +1880,279 @@ async function seiteAdmin({ session, fehler }) {
       </div>`;
     ansage(`Kein Zugriff. ${text}`);
   };
-  if (!session) { keinZugriff(fehler ? kontoFehlerText(fehler) : "Diese Seite ist nur für die Verwaltung. Bitte melden Sie sich mit einem Admin-Konto an."); return; }
+  if (!session) { keinZugriff(fehler ? kontoFehlerText(fehler) : "Diese Seite ist nur für die Verwaltung. Bitte melden Sie sich mit einem Admin-Konto an."); return false; }
   let daten;
-  try { daten = await kontoDatenLaden(session.user.id); } catch (f) { keinZugriff(kontoFehlerText(f)); return; }
-  if (!daten.admin) { keinZugriff("Diese Seite ist nur für die Rolle Admin. Ihr Konto hat diese Rolle nicht."); return; }
+  try { daten = await kontoDatenLaden(session.user.id); } catch (f) { keinZugriff(kontoFehlerText(f)); return false; }
+  if (!daten.admin) { keinZugriff("Diese Seite ist nur für die Rolle Admin. Ihr Konto hat diese Rolle nicht."); return false; }
+  return true;
+}
 
-  let produkte = [], konten = [], bestellungen = [];
+// Ergebnis aus Promise.allSettled: Fehler oder null
+const ergebnisFehler = (r) => (r.status === "rejected" ? r.reason : r.value && r.value.error ? abfrageFehler(r.value) : null);
+const ladeFehlerHtml = (liste) => (liste.length
+  ? `<div class="fehlerliste" tabindex="-1" id="admin-ladefehler"><h2>Nicht alles konnte geladen werden</h2><ul>${liste.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "");
+function ladeFehlerZeigen(liste) {
+  if (!liste.length) return;
+  document.getElementById("admin-ladefehler").focus();
+  melde("Nicht alles konnte geladen werden. Die Liste steht oben.");
+}
+
+// Kacheln: [Name, Wert, Erklärung, Seite für den Link (optional)]
+function kachelnHtml(liste, beschriftung) {
+  return `<div class="stat-kacheln" role="list" aria-label="${esc(beschriftung)}">${liste.map(([name, wert, basis, ziel]) => `<div class="stat-kachel" role="listitem">
+      <p class="stat-kachel-name">${esc(name)}</p><p class="stat-kachel-wert">${esc(wert)}</p>${basis ? `<p class="stat-kachel-basis">${esc(basis)}</p>` : ""}
+      ${ziel ? `<p class="stat-kachel-link"><a href="${BASIS}${ziel}">Öffnen<span class="sr-only">: ${esc(name)}</span></a></p>` : ""}</div>`).join("")}</div>`;
+}
+// Grafik mit Tabelle zum Aufklappen (jede Grafik hat ihre Werte auch als Tabelle)
+function grafikMitTabelle(id, titel, grafik, tabelle, ebene = 2) {
+  return `<section aria-labelledby="${id}"><h${ebene} class="mt-2" id="${id}">${esc(titel)}</h${ebene}>
+      <div class="stat-karte">${grafik}</div>
+      <details class="stat-tabelle"><summary>Als Tabelle anzeigen</summary>${tabelle}</details></section>`;
+}
+// Tooltip für Säulen und Balken (Maus); die Werte stehen zusätzlich in den Tabellen
+function tooltipBinden(bereich) {
+  const tip = document.createElement("div");
+  tip.className = "stat-tooltip";
+  tip.setAttribute("role", "tooltip");
+  tip.hidden = true;
+  document.body.append(tip);
+  bereich.addEventListener("mousemove", (e) => {
+    const g = e.target.closest(".stat-ziel");
+    if (!g) { tip.hidden = true; return; }
+    tip.textContent = g.dataset.tip;
+    tip.hidden = false;
+    const x = Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 12);
+    tip.style.left = `${Math.max(8, x)}px`;
+    tip.style.top = `${e.clientY + 14}px`;
+  });
+  bereich.addEventListener("mouseleave", () => { tip.hidden = true; });
+}
+
+// Konten und Bestellungen (nur lesen)
+const rolleText = (c) => (c === "ADMIN" ? "Admin" : c === "BESTELLER" ? "Kunde" : c || "");
+const adminKontenLaden = () => mitFrist(sb().rpc("admin_konten"));
+const adminBestellungenLaden = () => mitFrist(sb().from("v_bestellung_uebersicht").select("*").order("erstellt_am", { ascending: false }));
+const KONTEN_KOPF = ["E-Mail", "Name", "Rolle", "Unternehmen", "Ort", "Seit"];
+const kontoZeile = (k) => [
+  esc(k.email || ""), esc([k.vorname, k.nachname].filter(Boolean).join(" ") || k.ansprechperson || ""),
+  esc(rolleText(k.rolle)), esc(k.firmenname || "noch keine Anfrage"), esc(k.ort || ""), esc(datumText(k.erstellt_am))
+];
+const BESTELL_KOPF = ["Nummer", "Datum", "Unternehmen", "Vorname", "Nachname", "Standort", "Modell", "Wert netto", "Wert inkl. MwSt.", "Status", "Zuständig"];
+const bestellZeile = (b) => [
+  esc(b.bestellnummer), esc(datumText(b.erstellt_am)), esc(b.firmenname), esc(b.ansprechperson_vorname || ""), esc(b.ansprechperson_nachname || "") + (b.ist_gast ? " (Gast)" : ""),
+  esc(b.standort), esc(b.modell), `<span class="zahl">${esc(euroOderStrich(b.anfragewert_netto))}</span>`, `<span class="zahl">${esc(euroOderStrich(b.anfragewert_brutto))}</span>`, b.status ? `${esc(b.status)}<br><span class="klein-text">seit ${esc(datumText(b.status_seit))}</span>` : "noch ohne Status",
+  esc(b.zustaendiger_mitarbeiter || "nicht zugewiesen")
+];
+
+// KI-Chat an/aus (Version 13, R43): nach dem Speichern den Stand der Datenbank anzeigen
+const chatStandText = (aktiv) => (aktiv === null ? "Der Zustand ist unbekannt." : aktiv ? "Der KI-Chat ist <strong>eingeschaltet</strong>."
+  : "Der KI-Chat ist <strong>ausgeschaltet</strong>. Besucher sehen: „Der Chatbot ist schon im Feierabend.“");
+function chatSchalterBinden(aktiv, nachher) {
+  let chatAktiv = aktiv;
+  const knopf = document.getElementById("ki-chat-schalten");
+  if (!knopf) return;
+  knopf.addEventListener("click", async () => {
+    if (knopf.getAttribute("aria-disabled") === "true") return;
+    const ziel = !chatAktiv;
+    knopf.setAttribute("aria-disabled", "true");
+    let r;
+    try { r = await mitFrist(sb().rpc("admin_chat_schalten", { p_aktiv: ziel })); } catch (f) { r = { error: f }; }
+    knopf.removeAttribute("aria-disabled");
+    if (r.error || r.data !== ziel) { melde(`Nicht gespeichert: ${r.error ? adminFehlerText(r.error.code ? r.error : abfrageFehler(r)) : "unerwartete Antwort"}`); return; }
+    chatAktiv = ziel;
+    document.getElementById("ki-chat-stand").innerHTML = chatStandText(chatAktiv);
+    knopf.textContent = chatAktiv ? "KI-Chat ausschalten" : "KI-Chat einschalten";
+    melde(chatAktiv ? "Der KI-Chat ist eingeschaltet." : "Der KI-Chat ist ausgeschaltet.");
+    if (nachher) nachher();
+  });
+}
+
+/* Zeitraum-Auswahl für die Admin-Seiten: Liste (7, 14, 30 Tage) oder eigener Zeitraum mit Von und Bis.
+   minTage: wie weit zurück gewählt werden kann (Website-Statistik: höchstens die letzten 30 Tage). */
+function zeitraumHtml(id, standard, minTage) {
+  const heute = isoTag(new Date()), min = isoTag(tageZurueck(minTage));
+  const opt = (w, t) => `<option value="${w}"${w === standard ? " selected" : ""}>${esc(t)}</option>`;
+  return `<form class="stat-filter zeitraum-form" id="${id}" aria-label="Zeitraum" novalidate>
+      <div class="feld"><label for="${id}-wahl">Zeitraum</label>
+        <select id="${id}-wahl">${opt("7", "Letzte 7 Tage")}${opt("14", "Letzte 14 Tage")}${opt("30", "Letzte 30 Tage")}${opt("eigen", "Eigener Zeitraum")}</select></div>
+      <div class="feld" data-eigen hidden><label for="${id}-von">Von</label>
+        <input type="date" id="${id}-von" min="${min}" max="${heute}" value="${isoTag(tageZurueck(Number(standard) || 7))}" aria-describedby="${id}-fehler ${id}-hilfe"></div>
+      <div class="feld" data-eigen hidden><label for="${id}-bis">Bis</label>
+        <input type="date" id="${id}-bis" min="${min}" max="${heute}" value="${heute}" aria-describedby="${id}-fehler ${id}-hilfe"></div>
+      <p class="feld-hilfe zeitraum-hilfe" id="${id}-hilfe" data-eigen hidden>Frühestens ${esc(datumText(min))}, spätestens heute.</p>
+      <p class="feld-fehler zeitraum-fehler" id="${id}-fehler" role="alert"></p>
+    </form>`;
+}
+// Liest die Auswahl; ruft beiAenderung({ von, bis, text }) nur mit gültigem Zeitraum auf
+function zeitraumBinden(id, beiAenderung) {
+  const form = document.getElementById(id);
+  const wahl = document.getElementById(`${id}-wahl`), von = document.getElementById(`${id}-von`), bis = document.getElementById(`${id}-bis`);
+  const fehler = document.getElementById(`${id}-fehler`);
+  function lesen() {
+    fehler.textContent = "";
+    [von, bis].forEach((f) => f.removeAttribute("aria-invalid"));
+    if (wahl.value !== "eigen") {
+      const n = Number(wahl.value);
+      return { von: isoTag(tageZurueck(n)), bis: isoTag(new Date()), text: `letzte ${n} Tage` };
+    }
+    const ungueltig = (feld, text) => { feld.setAttribute("aria-invalid", "true"); fehler.textContent = text; return null; };
+    if (!von.value || von.value < von.min || von.value > von.max) return ungueltig(von, `Zeitraum – Von: Bitte ein Datum von ${datumText(von.min)} bis heute wählen.`);
+    if (!bis.value || bis.value < bis.min || bis.value > bis.max) return ungueltig(bis, `Zeitraum – Bis: Bitte ein Datum von ${datumText(bis.min)} bis heute wählen.`);
+    if (von.value > bis.value) return ungueltig(bis, "Zeitraum – Bis: Das Bis-Datum darf nicht vor dem Von-Datum liegen.");
+    return { von: von.value, bis: bis.value, text: `${datumText(von.value)} bis ${datumText(bis.value)}` };
+  }
+  form.addEventListener("submit", (e) => e.preventDefault());
+  form.addEventListener("change", (e) => {
+    if (e.target === wahl) form.querySelectorAll("[data-eigen]").forEach((el) => { el.hidden = wahl.value !== "eigen"; });
+    const z = lesen();
+    if (z) beiAenderung(z); else if (fehler.textContent) ansage(fehler.textContent);
+  });
+  return lesen;
+}
+// Tag einer Bestellung (Ortszeit des Browsers) und Filter nach Zeitraum
+const bestellTag = (b) => isoTag(new Date(b.erstellt_am));
+const imZeitraum = (liste, z) => liste.filter((b) => { const t = bestellTag(b); return t >= z.von && t <= z.bis; });
+// Summe eines Wertes (leere Werte zählen nicht); null, wenn keine Anfrage einen Wert hat
+const summeWert = (liste, feld) => (!liste.length ? 0 : liste.some((b) => b[feld] != null) ? liste.reduce((s, b) => s + (Number(b[feld]) || 0), 0) : null);
+const euroOderStrich = (w) => (w == null ? "–" : euro.format(w));
+// Kennzahlen-Gruppe mit Überschrift und Link zur Themenseite
+function gruppeHtml(id, titel, kacheln, ziel, zielText) {
+  return `<section class="kz-gruppe" aria-labelledby="${id}">
+      <div class="kz-gruppe-kopf"><h3 id="${id}">${esc(titel)}</h3>${ziel ? `<a href="${BASIS}${ziel}">${esc(zielText)}</a>` : ""}</div>
+      ${kachelnHtml(kacheln, titel)}
+    </section>`;
+}
+
+/* Seite „Übersicht“ (admin.html): Kennzahlen in Gruppen mit Links, Grafiken und Anfragen im gewählten Zeitraum */
+async function seiteAdmin({ session, fehler }) {
+  const app = document.getElementById("admin-app");
+  if (!(await adminZugang(app, session, fehler))) return;
+  const [rk, rb] = await Promise.allSettled([adminKontenLaden(), adminBestellungenLaden()]);
+  const festFehler = [];
+  const fk = ergebnisFehler(rk), fb = ergebnisFehler(rb);
+  if (fk) festFehler.push(`Konten: ${adminFehlerText(fk)}`);
+  if (fb) festFehler.push(`Bestellungen: ${adminFehlerText(fb)}`);
+  const konten = fk ? [] : (rk.value.data || []), bestellungen = fb ? [] : (rb.value.data || []);
+  app.innerHTML = `${ladeFehlerHtml(festFehler)}
+    ${zeitraumHtml("ue-zeitraum", "7", 30)}
+    <div id="ue-inhalt"><p class="hinweis-box">Die Übersicht wird geladen …</p></div>`;
+  ladeFehlerZeigen(festFehler);
+  const inhalt = document.getElementById("ue-inhalt");
+  tooltipBinden(inhalt);
+
+  let laufNr = 0;
+  async function laden(z) {
+    const nr = ++laufNr;
+    const ergebnisse = await Promise.allSettled([
+      mitFrist(sb().rpc("chat_status")),
+      mitFrist(sb().rpc("admin_chat_statistik", { p_von: z.von, p_bis: z.bis })),
+      mitFrist(sb().rpc("admin_statistik", { p_von: z.von, p_bis: z.bis, p_filter: { gruppen: ["besucher", "kunde"] } }))
+    ]);
+    if (nr !== laufNr) return;
+    const hinweise = [];
+    const namen = ["KI-Chat", "Chat-Kennzahlen", "Website-Statistik"];
+    const [status, chat, stat] = ergebnisse.map((r, i) => {
+      const f = ergebnisFehler(r);
+      if (f) { hinweise.push(`${namen[i]}: ${adminFehlerText(f)}`); return null; }
+      return r.value.data;
+    });
+    const aktiv = status ? Boolean(status.aktiv) : null;
+    const k = (chat && chat.kennzahlen) || {};
+    const web = stat ? Object.fromEntries(statKennzahlen(stat.aktuell).map((m) => [m.name, m])) : {};
+    const webWert = (name) => (web[name] ? statWertText(web[name]) : "–");
+    const anfragen = imZeitraum(bestellungen, z);
+    const netto = summeWert(anfragen, "anfragewert_netto"), brutto = summeWert(anfragen, "anfragewert_brutto");
+    const neuKonten = konten.filter((x) => { const t = isoTag(new Date(x.erstellt_am)); return t >= z.von && t <= z.bis; }).length;
+    const statTage = (stat && stat.tage) || [];
+    const chatTage = ((chat && chat.tage) || []).map((t) => ({ tag: t.tag, fragen: zahlN(t.fragen) }));
+    inhalt.innerHTML = `${hinweise.length ? `<div class="hinweis-box"><p>Nicht alles konnte geladen werden:</p><ul>${hinweise.map((h) => `<li>${esc(h)}</li>`).join("")}</ul></div>` : ""}
+      <p class="klein-text">Zeitraum: ${esc(datumText(z.von))} bis ${esc(datumText(z.bis))}. Website ohne Admins; Umsatz = Anfragewert (Demo-Preise am Anfragetag).</p>
+      <h2 class="mt-2" id="ue-kz-titel">Auf einen Blick</h2>
+      <div class="kz-gruppen">
+        ${gruppeHtml("ue-g-anfragen", "Anfragen und Umsatz", [
+          ["Anfragen", STAT_ZAHL.format(anfragen.length), `${STAT_ZAHL.format(bestellungen.length)} insgesamt`],
+          ["Umsatz netto", euroOderStrich(netto), "Summe der Anfragewerte"],
+          ["Umsatz inkl. MwSt.", euroOderStrich(brutto), "19 % auf die Summe je Anfrage"],
+          ["Ø Anfragewert", anfragen.length && netto != null ? euro.format(netto / anfragen.length) : "–", "netto"]
+        ], "admin-bestellungen.html", "Zu den Bestellungen")}
+        ${gruppeHtml("ue-g-website", "Website", [
+          ["Seitenaufrufe", webWert("Seitenaufrufe"), "mit und ohne Einwilligung"],
+          ["Sitzungen", webWert("Sitzungen"), "mit Einwilligung"],
+          ["Warenkorbquote", webWert("Warenkorbquote"), web.Warenkorbquote ? web.Warenkorbquote.basis : ""],
+          ["Bestellquote", webWert("Bestellquote"), web.Bestellquote ? web.Bestellquote.basis : ""]
+        ], "admin-statistik.html", "Zur Website-Statistik")}
+        ${gruppeHtml("ue-g-chat", "KI-Chat BESSI", [
+          ["Status", aktiv === null ? "unbekannt" : aktiv ? "eingeschaltet" : "ausgeschaltet", "Schalter auf der Seite KI-Chat"],
+          ["Fragen", chat ? STAT_ZAHL.format(zahlN(k.fragen)) : "–", chat ? `${STAT_ZAHL.format(zahlN(k.gespraeche))} Gespräche` : ""],
+          ["Kosten im Zeitraum", chat ? USD.format(zahlN(k.kosten_usd)) : "–", "in US-Dollar"],
+          ["Kosten im Monat", chat ? USD.format(zahlN(chat.monat_kosten_usd)) : "–", chat ? `Grenze ${USD.format(zahlN((chat.einstellung || {}).monatslimit_usd))}` : ""]
+        ], "admin-chat.html", "Zum KI-Chat")}
+        ${gruppeHtml("ue-g-konten", "Konten", [
+          ["Konten", STAT_ZAHL.format(konten.length), "insgesamt"],
+          ["Neu im Zeitraum", STAT_ZAHL.format(neuKonten), "registriert"]
+        ], "admin-konten.html", "Zu den Konten")}
+      </div>
+      <div class="stat-zwei">
+        ${grafikMitTabelle("ue-aufrufe-titel", "Seitenaufrufe je Tag", statSaeulen(statTage, "seitenaufrufe", "Seitenaufrufe je Tag"),
+          tabelleHtml("ue-aufrufe-titel", "Seitenaufrufe je Tag", ["Tag", "Seitenaufrufe"], statTage.map((t) => [esc(datumText(t.tag)), STAT_ZAHL.format(zahlN(t.seitenaufrufe))]), "Keine Daten."))}
+        ${grafikMitTabelle("ue-chat-titel", "Chat-Fragen je Tag", statSaeulen(chatTage, "fragen", "Fragen an BESSI je Tag"),
+          tabelleHtml("ue-chat-titel", "Chat-Fragen je Tag", ["Tag", "Fragen"], chatTage.map((t) => [esc(datumText(t.tag)), STAT_ZAHL.format(t.fragen)]), "Keine Daten."))}
+      </div>
+      <section aria-labelledby="ue-anfragen-titel">
+        <h2 class="mt-2" id="ue-anfragen-titel">Anfragen im Zeitraum</h2>
+        <p class="klein-text">Neueste zuerst, höchstens 10. Wert = Positionen × Demo-Preis am Anfragetag (berechnet).</p>
+        ${tabelleHtml("ue-anfragen-titel", "Anfragen im Zeitraum mit Wert", ["Nummer", "Datum", "Unternehmen", "Status", "Wert netto", "Wert inkl. MwSt."],
+          anfragen.slice(0, 10).map((b) => [esc(b.bestellnummer), esc(datumText(b.erstellt_am)), esc(b.firmenname), esc(b.status || "noch ohne Status"),
+            esc(euroOderStrich(b.anfragewert_netto)), esc(euroOderStrich(b.anfragewert_brutto))]), "Keine Anfragen im Zeitraum.")}
+        <p class="mt-1"><a href="${BASIS}admin-bestellungen.html">Alle Bestellungen ansehen</a></p>
+      </section>`;
+    ansage(`Übersicht aktualisiert: ${z.text}.`);
+  }
+  const lesen = zeitraumBinden("ue-zeitraum", laden);
+  laden(lesen());
+}
+
+/* Seite „Produkte & Preise“ (admin-produkte.html): Preisübersicht und Produktkarten zum Ändern */
+function preisTabelleHtml(produkte) {
+  const tag = heuteUtc();
+  const zeilen = produkte.map((pr) => {
+    const kombi = pr.produkttyp && pr.produkttyp.code === "KOMBINATION";
+    const akt = preisAktuell(pr.produkt_preis, tag), plan = preisGeplant(pr.produkt_preis, tag);
+    const netto = kombi ? pr.shopPreis : akt ? akt.preis_netto : null;
+    return [esc(pr.name), esc(pr.produkttyp ? pr.produkttyp.bezeichnung : ""), pr.ist_aktiv ? "ja" : "nein",
+      netto != null ? esc(euro.format(netto)) : "–", pr.shopBrutto != null ? esc(euro.format(pr.shopBrutto)) : "–",
+      kombi ? "Summe der Bestandteile" : akt ? esc(datumText(akt.gueltig_ab)) : "–",
+      plan ? `${esc(euro.format(plan.preis_netto))} ab ${esc(datumText(plan.gueltig_ab))}` : "–"];
+  });
+  return tabelleHtml("pp-uebersicht-titel", "Aktuelle Preise aller Produkte", ["Produkt", "Typ", "Im Shop", "Netto", "Inkl. MwSt.", "Gültig seit", "Geplant"], zeilen, "Keine Produkte.");
+}
+async function seiteAdminProdukte({ session, fehler }) {
+  const app = document.getElementById("admin-app");
+  if (!(await adminZugang(app, session, fehler))) return;
+  let produkte = [];
   const ladeFehler = [];
-  const [rp, rk, rb] = await Promise.allSettled([
-    adminProdukteLaden(),
-    mitFrist(sb().rpc("admin_konten")),
-    mitFrist(sb().from("v_bestellung_uebersicht").select("*").order("erstellt_am", { ascending: false }))
-  ]);
-  if (rp.status === "fulfilled") produkte = rp.value; else ladeFehler.push(`Produkte: ${adminFehlerText(rp.reason)}`);
-  if (rk.status === "fulfilled" && !rk.value.error) konten = rk.value.data || [];
-  else ladeFehler.push(`Konten: ${adminFehlerText(rk.status === "fulfilled" ? abfrageFehler(rk.value) : rk.reason)}`);
-  if (rb.status === "fulfilled" && !rb.value.error) bestellungen = rb.value.data || [];
-  else ladeFehler.push(`Bestellungen: ${adminFehlerText(rb.status === "fulfilled" ? abfrageFehler(rb.value) : rb.reason)}`);
-
-  const rolleText = (c) => (c === "ADMIN" ? "Admin" : c === "BESTELLER" ? "Kunde" : c || "");
-  const kontenZeilen = konten.map((k) => [
-    esc(k.email || ""), esc([k.vorname, k.nachname].filter(Boolean).join(" ") || k.ansprechperson || ""),
-    esc(rolleText(k.rolle)), esc(k.firmenname || "noch keine Anfrage"), esc(k.ort || ""), esc(datumText(k.erstellt_am))
-  ]);
-  const bestellZeilen = bestellungen.map((b) => [
-    esc(b.bestellnummer), esc(datumText(b.erstellt_am)), esc(b.firmenname), esc(b.ansprechperson_vorname || ""), esc(b.ansprechperson_nachname || "") + (b.ist_gast ? " (Gast)" : ""),
-    esc(b.standort), esc(b.modell), b.status ? `${esc(b.status)}<br><span class="klein-text">seit ${esc(datumText(b.status_seit))}</span>` : "noch ohne Status",
-    esc(b.zustaendiger_mitarbeiter || "nicht zugewiesen")
-  ]);
-
-  app.innerHTML = `${ladeFehler.length ? `<div class="fehlerliste" tabindex="-1" id="admin-ladefehler"><h2>Nicht alles konnte geladen werden</h2><ul>${ladeFehler.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
-    <nav class="textlinks" aria-label="Bereiche der Verwaltung"><a href="#produkte-titel">Produkte (${produkte.length})</a> <a href="#konten-titel">Konten (${konten.length})</a> <a href="#bestellungen-titel">Bestellungen (${bestellungen.length})</a> <a href="${BASIS}admin-statistik.html">Statistik</a></nav>
+  try { produkte = await adminProdukteLaden(); } catch (f) { ladeFehler.push(`Produkte: ${adminFehlerText(f)}`); }
+  app.innerHTML = `${ladeFehlerHtml(ladeFehler)}
+    <section aria-labelledby="pp-uebersicht-titel">
+      <h2 id="pp-uebersicht-titel">Alle Preise auf einen Blick</h2>
+      <p class="klein-text">Demo-Preise. Gespeichert wird netto; „inkl. MwSt.“ zeigt der Shop (nur bei Produkten im Shop). Kombinationen kosten die Summe ihrer Bestandteile.</p>
+      <div id="pp-tabelle">${preisTabelleHtml(produkte)}</div>
+    </section>
     <section aria-labelledby="produkte-titel">
-      <h2 class="mt-2" id="produkte-titel" tabindex="-1">Produkte</h2>
+      <h2 class="mt-2" id="produkte-titel" tabindex="-1">Preis ändern und im Shop anbieten</h2>
       <p class="klein-text">Ein neuer Preis legt einen neuen Zeitraum an; der laufende Preis endet am Vortag. Alte Preise bleiben unverändert. Alle Preise netto, Demo-Preise.</p>
       <div id="admin-produkte">${produkte.map(adminProduktHtml).join("")}</div>
-    </section>
-    <section aria-labelledby="konten-titel">
-      <h2 class="mt-2" id="konten-titel" tabindex="-1">Konten</h2>
-      <p class="klein-text">Nur lesen. Die Rolle wird im SQL Editor vergeben. Ort: Firmensitz, sonst Rechnungsort.</p>
-      ${tabelleHtml("konten-titel", "Alle Konten", ["E-Mail", "Name", "Rolle", "Unternehmen", "Ort", "Seit"], kontenZeilen, "Noch keine Konten.")}
-    </section>
-    <section aria-labelledby="bestellungen-titel">
-      <h2 class="mt-2" id="bestellungen-titel" tabindex="-1">Bestellungen</h2>
-      ${tabelleHtml("bestellungen-titel", "Alle Bestellungen", ["Nummer", "Datum", "Unternehmen", "Vorname", "Nachname", "Standort", "Modell", "Status", "Zuständig"], bestellZeilen, "Noch keine Bestellungen.")}
     </section>`;
-  if (ladeFehler.length) { document.getElementById("admin-ladefehler").focus(); melde("Nicht alles konnte geladen werden. Die Liste steht oben."); }
+  ladeFehlerZeigen(ladeFehler);
 
-  // Eine Produktkarte nach dem Speichern neu laden und neu zeichnen (zeigt den Stand der Datenbank)
+  // Nach dem Speichern: Karte und Preisübersicht aus der Datenbank neu zeichnen
   async function neuZeichnen(id, text) {
-    let frisch;
-    try { frisch = (await adminProdukteLaden()).find((x) => x.produkt_id === id); } catch (f) { frisch = null; }
+    let alle;
+    try { alle = await adminProdukteLaden(); } catch (f) { alle = null; }
+    const frisch = alle && alle.find((x) => x.produkt_id === id);
     if (!frisch) { melde(`${text} Die Anzeige konnte nicht aktualisiert werden, bitte Seite neu laden.`); return; }
-    const alt = document.getElementById(`ap-${id}`);
-    alt.outerHTML = adminProduktHtml(frisch);
+    document.getElementById("pp-tabelle").innerHTML = preisTabelleHtml(alle);
+    document.getElementById(`ap-${id}`).outerHTML = adminProduktHtml(frisch);
     adminProduktBinden(frisch, neuZeichnen);
     const titel = document.getElementById(`ap-titel-${id}`);
     titel.setAttribute("tabindex", "-1");
@@ -1884,6 +2160,118 @@ async function seiteAdmin({ session, fehler }) {
     melde(text);
   }
   produkte.forEach((pr) => adminProduktBinden(pr, neuZeichnen));
+}
+
+/* Seite „Bestellungen“ (admin-bestellungen.html): Zeitraum Von/Bis (Standard: letzte 30 Tage),
+   Kennzahlen mit Umsatz (Anfragewert, R47) und Tabelle (nur lesen) */
+async function seiteAdminBestellungen({ session, fehler }) {
+  const app = document.getElementById("admin-app");
+  if (!(await adminZugang(app, session, fehler))) return;
+  const [r] = await Promise.allSettled([adminBestellungenLaden()]);
+  const f = ergebnisFehler(r);
+  const ladeFehler = f ? [`Bestellungen: ${adminFehlerText(f)}`] : [];
+  const liste = f ? [] : (r.value.data || []);
+  const heute = isoTag(new Date()), von30 = isoTag(tageZurueck(30));
+  app.innerHTML = `${ladeFehlerHtml(ladeFehler)}
+    <form class="stat-filter" id="ab-zeitraum" aria-label="Zeitraum der Bestellungen" novalidate>
+      <div class="feld"><label for="ab-von">Von</label><input type="date" id="ab-von" value="${von30}" max="${heute}" aria-describedby="ab-fehler"></div>
+      <div class="feld"><label for="ab-bis">Bis</label><input type="date" id="ab-bis" value="${heute}" max="${heute}" aria-describedby="ab-fehler"></div>
+      <div class="stat-filter-knoepfe"><button class="btn btn-hell-rand" type="button" id="ab-zurueck">Letzte 30 Tage</button></div>
+      <p class="feld-fehler zeitraum-fehler" id="ab-fehler" role="alert"></p>
+    </form>
+    <div id="ab-inhalt"></div>`;
+  ladeFehlerZeigen(ladeFehler);
+  const von = document.getElementById("ab-von"), bis = document.getElementById("ab-bis"), fehlerEl = document.getElementById("ab-fehler");
+  const inhalt = document.getElementById("ab-inhalt");
+
+  function zeichnen(ansagen) {
+    fehlerEl.textContent = "";
+    [von, bis].forEach((x) => x.removeAttribute("aria-invalid"));
+    const falsch = (feld, text) => { feld.setAttribute("aria-invalid", "true"); fehlerEl.textContent = text; ansage(text); };
+    if (!von.value) { falsch(von, "Zeitraum – Von: Bitte ein Datum wählen."); return; }
+    if (!bis.value || bis.value > heute) { falsch(bis, "Zeitraum – Bis: Bitte ein Datum bis heute wählen."); return; }
+    if (von.value > bis.value) { falsch(bis, "Zeitraum – Bis: Das Bis-Datum darf nicht vor dem Von-Datum liegen."); return; }
+    const z = { von: von.value, bis: bis.value };
+    const auswahl = imZeitraum(liste, z);
+    const netto = summeWert(auswahl, "anfragewert_netto"), brutto = summeWert(auswahl, "anfragewert_brutto");
+    const gaeste = auswahl.filter((b) => b.ist_gast).length;
+    inhalt.innerHTML = `
+      <p class="klein-text">${STAT_ZAHL.format(auswahl.length)} von ${STAT_ZAHL.format(liste.length)} Anfragen im Zeitraum ${esc(datumText(z.von))} bis ${esc(datumText(z.bis))}.</p>
+      <h2 class="mt-2" id="ab-kz-titel">Auf einen Blick</h2>
+      ${kachelnHtml([
+        ["Anfragen", STAT_ZAHL.format(auswahl.length), "im Zeitraum"],
+        ["Umsatz netto", euroOderStrich(netto), "Summe der Anfragewerte"],
+        ["Umsatz inkl. MwSt.", euroOderStrich(brutto), "19 % auf die Summe je Anfrage"],
+        ["Ø Anfragewert", auswahl.length && netto != null ? euro.format(netto / auswahl.length) : "–", "netto"],
+        ["Von Gästen", STAT_ZAHL.format(gaeste), `${STAT_ZAHL.format(auswahl.length - gaeste)} von Kunden mit Konto`],
+        ["Ohne Zuständigen", STAT_ZAHL.format(auswahl.filter((b) => !b.zustaendiger_mitarbeiter).length), "kein Mitarbeiter zugewiesen"]
+      ], "Kennzahlen der Bestellungen im Zeitraum")}
+      <section aria-labelledby="bestellungen-titel">
+        <h2 class="mt-2" id="bestellungen-titel" tabindex="-1">Alle Bestellungen im Zeitraum</h2>
+        <p class="klein-text">Nur lesen, neueste zuerst. Wert = Positionen × Demo-Preis am Anfragetag mit Speicher-Regel (berechnet, nicht gespeichert); „–“, wenn ein Preis fehlt. Den Status ergänzen Sie im SQL Editor (Tabelle bestellstatus_verlauf).</p>
+        ${tabelleHtml("bestellungen-titel", "Alle Bestellungen im Zeitraum", BESTELL_KOPF, auswahl.map(bestellZeile), "Keine Bestellungen im Zeitraum.")}
+      </section>`;
+    if (ansagen) ansage(`${auswahl.length} Anfragen im Zeitraum ${datumText(z.von)} bis ${datumText(z.bis)}.`);
+  }
+  document.getElementById("ab-zeitraum").addEventListener("submit", (e) => e.preventDefault());
+  [von, bis].forEach((x) => x.addEventListener("change", () => zeichnen(true)));
+  document.getElementById("ab-zurueck").addEventListener("click", () => { von.value = von30; bis.value = heute; zeichnen(true); });
+  zeichnen(false);
+}
+
+/* Rechte der Rollen (aus datenmodell.md, Abschnitt 4a); die Datenbank prüft sie selbst (Zugriffsregeln, Funktionen) */
+const ROLLEN_RECHTE = [
+  ["Besucher", "ohne Anmeldung",
+    "Produkte, aktuelle Preise, Steuersatz, Auswahllisten (Branche, Modell)",
+    "Statistik-Ereignisse senden (Stufe 1 nur mit Einwilligung), Chat-Antwort bewerten",
+    "Konten, Kundendaten, Anfragen, Angebote, Chat-Texte"],
+  ["Kunde", "Rolle BESTELLER, bei der Registrierung vergeben",
+    "eigenes Konto, eigene Ansprechperson, eigenes Unternehmen mit Standorten, alle Anfragen der eigenen Firma mit Positionen, Status und Anfragewert, freigegebene Angebote",
+    "Anfrage speichern (höchstens 10 in 24 Stunden), Telefon der eigenen Ansprechperson, Rechnungs- und Sitzadresse der eigenen Firma, eigenen Zugang löschen",
+    "Rolle, Preise, Status, Angebote ändern; Daten anderer Firmen sehen"],
+  ["Admin", "Rolle ADMIN, nur im SQL Editor vergeben",
+    "alles, auch Konten, alle Anfragen, Website-Statistik und die anonymisierten Chat-Texte",
+    "Preise (neuer Zeitraum), Produkte im Shop anbieten, KI-Chat ein/aus; in der Datenbank zusätzlich Statusverlauf ergänzen, Angebote bis zum PDF, Mitarbeiter",
+    "Konten und Rollen ändern, Kundendaten ändern, Daten löschen (das geht nur im SQL Editor)"]
+];
+
+/* Seite „Konten“ (admin-konten.html): Kennzahlen, Konten nach Art, Tabelle, Rechte der Rollen (nur lesen) */
+async function seiteAdminKonten({ session, fehler }) {
+  const app = document.getElementById("admin-app");
+  if (!(await adminZugang(app, session, fehler))) return;
+  const [r] = await Promise.allSettled([adminKontenLaden()]);
+  const f = ergebnisFehler(r);
+  const ladeFehler = f ? [`Konten: ${adminFehlerText(f)}`] : [];
+  const liste = f ? [] : (r.value.data || []);
+  const admins = liste.filter((k) => k.rolle === "ADMIN").length;
+  const mitAnfrage = liste.filter((k) => k.rolle !== "ADMIN" && k.firmenname).length;
+  const ohneAnfrage = liste.length - admins - mitAnfrage;
+  const arten = [["Kunden mit Anfrage", mitAnfrage], ["Kunden ohne Anfrage", ohneAnfrage], ["Admins", admins]]
+    .map(([name, n]) => ({ name, wert: n, text: STAT_ZAHL.format(n) }));
+  app.innerHTML = `${ladeFehlerHtml(ladeFehler)}
+    <h2 id="ak-kz-titel">Auf einen Blick</h2>
+    ${kachelnHtml([
+      ["Konten insgesamt", STAT_ZAHL.format(liste.length), ""],
+      ["Kunden mit Anfrage", STAT_ZAHL.format(mitAnfrage), "einem Unternehmen zugeordnet"],
+      ["Kunden ohne Anfrage", STAT_ZAHL.format(ohneAnfrage), "nur registriert"],
+      ["Admins", STAT_ZAHL.format(admins), "Rolle nur im SQL Editor"],
+      ["Neu in 30 Tagen", STAT_ZAHL.format(liste.filter((k) => isoTag(new Date(k.erstellt_am)) >= isoTag(tageZurueck(30))).length), ""]
+    ], "Kennzahlen der Konten")}
+    ${liste.length ? grafikMitTabelle("ak-arten-titel", "Konten nach Art", statBalken(arten, "Konten nach Art"),
+      tabelleHtml("ak-arten-titel", "Konten nach Art", ["Art", "Anzahl"], arten.map((z) => [esc(z.name), z.text]), "Keine Daten.")) : ""}
+    <section aria-labelledby="konten-titel">
+      <h2 class="mt-2" id="konten-titel" tabindex="-1">Alle Konten</h2>
+      <p class="klein-text">Nur lesen. Die Rolle wird im SQL Editor vergeben. Ort: Firmensitz, sonst Rechnungsort.</p>
+      ${tabelleHtml("konten-titel", "Alle Konten", KONTEN_KOPF, liste.map(kontoZeile), "Noch keine Konten.")}
+    </section>
+    <section aria-labelledby="rechte-titel">
+      <h2 class="mt-2" id="rechte-titel">Rechte der Rollen</h2>
+      <p class="klein-text">Die Datenbank prüft diese Rechte selbst (Zugriffsregeln auf allen Tabellen und Funktionen), nicht nur die Website. Ändern lassen sich Rollen nur im SQL Editor. Quelle: datenmodell.md, Abschnitt 4a.</p>
+      ${tabelleHtml("rechte-titel", "Rechte der Rollen", ["Rolle", "Wer", "Darf lesen", "Darf ändern oder anlegen", "Darf nicht"],
+        ROLLEN_RECHTE.map((z) => z.map((zelle, i) => (i === 0 ? `<strong>${esc(zelle)}</strong>` : esc(zelle)))), "")}
+    </section>`;
+  tooltipBinden(app);
+  ladeFehlerZeigen(ladeFehler);
 }
 
 /* Seite „Statistik“ (admin-statistik.html, Version 11, R34): nur Rolle ADMIN, nur zusammengefasste Werte.
@@ -1906,19 +2294,19 @@ const STAT_SEITEN = ["index.html", "loesungen.html", "shop.html", "warenkorb.htm
 function statKennzahlen(k) {
   const z = (n) => Number(k && k[n]) || 0;
   return [
-    { name: "Seitenaufrufe", wert: z("seitenaufrufe"), art: "zahl", basis: "mit und ohne Einwilligung" },
-    { name: "Sitzungen", wert: z("sitzungen"), art: "zahl", basis: "mit Einwilligung" },
-    { name: "Produktansichten", wert: z("produktansichten"), art: "zahl" },
-    { name: "Warenkorbquote", wert: statQuote(z("sitz_warenkorb"), z("sitzungen")), art: "quote", basis: `${STAT_ZAHL.format(z("sitz_warenkorb"))} von ${STAT_ZAHL.format(z("sitzungen"))} Sitzungen` },
-    { name: "Bestellquote", wert: statQuote(z("sitz_bestellung"), z("sitzungen")), art: "quote", basis: `${STAT_ZAHL.format(z("sitz_bestellung"))} von ${STAT_ZAHL.format(z("sitzungen"))} Sitzungen` },
-    { name: "Abbruch im Warenkorb", wert: z("sitz_warenkorb") ? 1 - z("sitz_bestellung") / z("sitz_warenkorb") : null, art: "quote", besserNiedrig: true, basis: `Sitzungen mit Warenkorb ohne Anfrage` },
-    { name: "Bestellungen", wert: z("bestellungen"), art: "zahl", basis: "Demo-Anfragen" },
-    { name: "Umsatz", wert: z("umsatz"), art: "euro", basis: "Anfragewert netto, Demo-Preise" },
-    { name: "Abbruch in der Kasse", wert: z("sitz_kasse") ? 1 - z("sitz_bestellung") / z("sitz_kasse") : null, art: "quote", besserNiedrig: true, basis: "Kasse geöffnet, keine Anfrage" },
-    { name: "Ø Anfragewert", wert: z("bestellungen") ? z("umsatz") / z("bestellungen") : null, art: "euro", basis: "netto" },
-    { name: "Seiten je Sitzung", wert: z("sitzungen") ? z("seitenaufrufe_mit") / z("sitzungen") : null, art: "dezimal" },
-    { name: "Absprungrate", wert: statQuote(z("absprung_sitzungen"), z("sitzungen")), art: "quote", besserNiedrig: true, basis: "Sitzungen mit nur einer Seite" },
-    { name: "Einwilligungsquote", wert: statQuote(z("einwilligung_erlaubt"), z("einwilligung_erlaubt") + z("einwilligung_abgelehnt")), art: "quote", basis: `${STAT_ZAHL.format(z("einwilligung_erlaubt"))} erlaubt, ${STAT_ZAHL.format(z("einwilligung_abgelehnt"))} abgelehnt` }
+    { gruppe: "reichweite", name: "Seitenaufrufe", wert: z("seitenaufrufe"), art: "zahl", basis: "mit und ohne Einwilligung" },
+    { gruppe: "reichweite", name: "Sitzungen", wert: z("sitzungen"), art: "zahl", basis: "mit Einwilligung" },
+    { gruppe: "shop", name: "Produktansichten", wert: z("produktansichten"), art: "zahl" },
+    { gruppe: "shop", name: "Warenkorbquote", wert: statQuote(z("sitz_warenkorb"), z("sitzungen")), art: "quote", basis: `${STAT_ZAHL.format(z("sitz_warenkorb"))} von ${STAT_ZAHL.format(z("sitzungen"))} Sitzungen` },
+    { gruppe: "anfragen", name: "Bestellquote", wert: statQuote(z("sitz_bestellung"), z("sitzungen")), art: "quote", basis: `${STAT_ZAHL.format(z("sitz_bestellung"))} von ${STAT_ZAHL.format(z("sitzungen"))} Sitzungen` },
+    { gruppe: "shop", name: "Abbruch im Warenkorb", wert: z("sitz_warenkorb") ? 1 - z("sitz_bestellung") / z("sitz_warenkorb") : null, art: "quote", besserNiedrig: true, basis: `Sitzungen mit Warenkorb ohne Anfrage` },
+    { gruppe: "anfragen", name: "Bestellungen", wert: z("bestellungen"), art: "zahl", basis: "Demo-Anfragen" },
+    { gruppe: "anfragen", name: "Umsatz", wert: z("umsatz"), art: "euro", basis: "Anfragewert netto, Demo-Preise" },
+    { gruppe: "shop", name: "Abbruch in der Kasse", wert: z("sitz_kasse") ? 1 - z("sitz_bestellung") / z("sitz_kasse") : null, art: "quote", besserNiedrig: true, basis: "Kasse geöffnet, keine Anfrage" },
+    { gruppe: "anfragen", name: "Ø Anfragewert", wert: z("bestellungen") ? z("umsatz") / z("bestellungen") : null, art: "euro", basis: "netto" },
+    { gruppe: "reichweite", name: "Seiten je Sitzung", wert: z("sitzungen") ? z("seitenaufrufe_mit") / z("sitzungen") : null, art: "dezimal" },
+    { gruppe: "reichweite", name: "Absprungrate", wert: statQuote(z("absprung_sitzungen"), z("sitzungen")), art: "quote", besserNiedrig: true, basis: "Sitzungen mit nur einer Seite" },
+    { gruppe: "reichweite", name: "Einwilligungsquote", wert: statQuote(z("einwilligung_erlaubt"), z("einwilligung_erlaubt") + z("einwilligung_abgelehnt")), art: "quote", basis: `${STAT_ZAHL.format(z("einwilligung_erlaubt"))} erlaubt, ${STAT_ZAHL.format(z("einwilligung_abgelehnt"))} abgelehnt` }
   ];
 }
 function statWertText(m) {
@@ -2071,11 +2459,15 @@ async function seiteAdminStatistik({ session, fehler }) {
     const vorAltText = new Date(z.vorher_von) < new Date(Date.now() - 29 * 86400000)
       ? " Der Vergleichszeitraum liegt teilweise vor den 30 gespeicherten Tagen und ist deshalb unvollständig." : "";
     const leer = !Number(d.aktuell.seitenaufrufe) && !Number(d.aktuell.sitzungen);
-    const kacheln = jetzt.map((m, i) => `<div class="stat-kachel" role="listitem">
+    // Kennzahlen inhaltlich gruppiert: Reichweite, Shop, Anfragen (je mit Vergleich zum Vorzeitraum)
+    const kachel = (m, i) => `<div class="stat-kachel" role="listitem">
         <p class="stat-kachel-name">${esc(m.name)}</p>
         <p class="stat-kachel-wert">${esc(statWertText(m))}</p>
         <p class="stat-kachel-vergleich">${statVeraenderung(m, vorher[i])}</p>
-        ${m.basis ? `<p class="stat-kachel-basis">${esc(m.basis)}</p>` : ""}</div>`).join("");
+        ${m.basis ? `<p class="stat-kachel-basis">${esc(m.basis)}</p>` : ""}</div>`;
+    const kacheln = `<div class="kz-gruppen">${[["reichweite", "Reichweite und Besuch"], ["shop", "Shop und Warenkorb"], ["anfragen", "Anfragen und Umsatz"]].map(([g, titel]) =>
+      `<section class="kz-gruppe" aria-labelledby="stat-g-${g}"><div class="kz-gruppe-kopf"><h3 id="stat-g-${g}">${esc(titel)}</h3></div>
+        <div class="stat-kacheln" role="list" aria-label="${esc(titel)}">${jetzt.map((m, i) => (m.gruppe === g ? kachel(m, i) : "")).join("")}</div></section>`).join("")}</div>`;
     const a = d.aktuell;
     const zaehler = [["„Preis auf Anfrage“ (mehr als 10 Stück)", a.preis_auf_anfrage], ["PDF-Downloads", a.pdf_downloads], ["Registrierungen", a.registrierungen],
       ["Anmeldungen", a.anmeldungen], ["Kontaktanfragen", a.kontakte], ["Datenbank-Fehler", a.fehler]];
@@ -2090,7 +2482,7 @@ async function seiteAdminStatistik({ session, fehler }) {
         Quoten beziehen sich auf Sitzungen mit Einwilligung. Werte unter 3 werden in Aufschlüsselungen als „&lt; 3“ gezeigt.${esc(vorAltText)}</p>
       ${leer ? '<p class="hinweis-box">Keine Daten in diesem Zeitraum (mit diesen Filtern).</p>' : ""}
       <h2 class="mt-2" id="stat-kz-titel">Kennzahlen</h2>
-      <div class="stat-kacheln" role="list">${kacheln}</div>
+      ${kacheln}
 
       <section aria-labelledby="stat-tage-titel">
         <h2 class="mt-2" id="stat-tage-titel">Seitenaufrufe je Tag</h2>
@@ -2132,7 +2524,8 @@ async function seiteAdminStatistik({ session, fehler }) {
       <section aria-labelledby="stat-weitere-titel">
         <h2 class="mt-2" id="stat-weitere-titel">Weitere Zähler</h2>
         ${tabelle("stat-weitere-titel", "Weitere Zähler", ["Ereignis", "Anzahl"], zaehler.map(([n, w]) => [esc(n), STAT_ZAHL.format(Number(w) || 0)]), "")}
-      </section>`;
+      </section>
+      <p class="klein-text mt-2">Die Auswertung des KI-Chats steht auf der Seite <a href="${BASIS}admin-chat.html">KI-Chat BESSI</a>.</p>`;
   }
 
   // Tooltip für Säulen und Balken (Maus und Tastatur-Fokus auf der Grafik)
@@ -2153,10 +2546,182 @@ async function seiteAdminStatistik({ session, fehler }) {
   laden();
 }
 
+/* Seite „KI-Chat BESSI“ (admin-chat.html, Version 13/14, R43 bis R46): Schalter, Zeitraum, Kennzahlen,
+   Aufschlüsselungen und alle Gespräche mit anonymisiertem Wortlaut (nur Admins). */
+const CHAT_STATUS_TEXT = { ok: "beantwortet", abgelehnt: "vom Modell abgelehnt", aus: "Chat aus", grenze_gespraech: "Grenze je Gespräch", grenze_besucher: "Grenze je Besucher", grenze_tag: "Grenze je Tag", grenze_monat: "Grenze je Monat", fehler: "Fehler" };
+
+function chatKennzahlenHtml(d) {
+  const k = d.kennzahlen || {};
+  const ms = (x) => (x === null || x === undefined ? "–" : `${(Number(x) / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} s`);
+  const e = d.einstellung || {};
+  const bewertet = zahlN(k.hilfreich_ja) + zahlN(k.hilfreich_nein);
+  const gruppe = (titel, id, liste) => `<section aria-labelledby="${id}"><h2 class="mt-2" id="${id}">${esc(titel)}</h2>${kachelnHtml(liste, titel)}</section>`;
+  const liste = (id, titel, kopf, daten, name) => tabelleHtml(id, titel, kopf, (daten || []).map((x) => [esc(name ? name(x.wert) : x.wert), statKlein(x.anzahl)]), "Keine Daten.");
+  // Kosten in US-Cent, damit kleine Beträge in der Grafik sichtbar sind (Achse in ganzen Schritten)
+  const tage = (d.tage || []).map((t) => ({ tag: t.tag, fragen: zahlN(t.fragen), kosten: zahlN(t.kosten_usd), cent: Math.round(zahlN(t.kosten_usd) * 10000) / 100 }));
+  return `<p class="klein-text">Zeitraum ${esc(datumText(d.von))} bis ${esc(datumText(d.bis))}. Modell ${esc(e.modell || "–")}, Aufwand ${esc(e.effort || "–")}, höchstens ${esc(String(e.max_tokens || "–"))} Tokens je Antwort.</p>
+    ${gruppe("Kosten", "kc-kosten-titel", [
+      ["Kosten heute", USD.format(zahlN(d.heute_kosten_usd)), "in US-Dollar"],
+      ["Kosten im Zeitraum", USD.format(zahlN(k.kosten_usd)), "in US-Dollar"],
+      ["Kosten im Monat", USD.format(zahlN(d.monat_kosten_usd)), `Grenze ${USD.format(zahlN(e.monatslimit_usd))}`],
+      ["Kosten je Gespräch", zahlN(k.gespraeche) ? USD.format(zahlN(k.kosten_je_gespraech)) : "–", "Durchschnitt im Zeitraum"]
+    ])}
+    ${gruppe("Nutzung", "kc-nutzung-titel", [
+      ["Gespräche", STAT_ZAHL.format(zahlN(k.gespraeche)), "mit mindestens einer Frage"],
+      ["Fragen", STAT_ZAHL.format(zahlN(k.fragen)), `${STAT_ZAHL.format(zahlN(k.beantwortet))} beantwortet`],
+      ["Fragen je Gespräch", zahlN(k.gespraeche) ? (zahlN(k.fragen) / zahlN(k.gespraeche)).toLocaleString("de-DE", { maximumFractionDigits: 1 }) : "–", ""],
+      ["Verweise an Service/Kontakt", STAT_ZAHL.format(zahlN(k.verweise)), "Antworten mit Hinweis auf Service oder Kontaktformular"]
+    ])}
+    ${gruppe("Qualität und Technik", "kc-qualitaet-titel", [
+      ["Hilfreich", bewertet ? STAT_PROZENT.format(zahlN(k.hilfreich_ja) / bewertet) : "–", `${STAT_ZAHL.format(zahlN(k.hilfreich_ja))} ja, ${STAT_ZAHL.format(zahlN(k.hilfreich_nein))} nein`],
+      ["Fehler", STAT_ZAHL.format(zahlN(k.fehler)), "technischer Fehler oder vom Modell abgelehnt"],
+      ["Abgewiesen", STAT_ZAHL.format(zahlN(k.abgewiesen)), "Grenze erreicht oder Chat aus"],
+      ["Ø Antwortzeit", ms(k.dauer_mittel_ms), `90 % schneller als ${ms(k.dauer_p90_ms)}`]
+    ])}
+    ${gruppe("Tokens", "kc-tokens-titel", [
+      ["Tokens Eingabe", STAT_ZAHL.format(zahlN(k.tokens_ein)), "mit Cache"],
+      ["Tokens Ausgabe", STAT_ZAHL.format(zahlN(k.tokens_aus)), ""],
+      ["Tokens Anonymisierung", STAT_ZAHL.format(zahlN(k.tokens_anonym)), "Eingabe und Ausgabe"]
+    ])}
+    <div class="stat-zwei">
+      ${grafikMitTabelle("kc-tage-titel", "Fragen je Tag", statSaeulen(tage, "fragen", "Fragen an BESSI je Tag"),
+        tabelleHtml("kc-tage-titel", "Fragen je Tag", ["Tag", "Fragen"], tage.map((t) => [esc(datumText(t.tag)), STAT_ZAHL.format(t.fragen)]), "Keine Tage."))}
+      ${grafikMitTabelle("kc-kostentage-titel", "Kosten je Tag (US-Cent)", statSaeulen(tage, "cent", "Kosten in US-Cent je Tag"),
+        tabelleHtml("kc-kostentage-titel", "Kosten je Tag", ["Tag", "Kosten (USD)"], tage.map((t) => [esc(datumText(t.tag)), USD.format(t.kosten)]), "Keine Tage."))}
+    </div>
+    <details class="stat-tabelle mt-2"><summary>Aufschlüsselung nach Status, Fehlercode, Modell, Anweisung, Seite und Gerät</summary>
+      <div class="stat-zwei">
+        <section aria-labelledby="kc-status-titel"><h3 class="mt-2" id="kc-status-titel">Status</h3>${liste("kc-status-titel", "Antworten nach Status", ["Status", "Anzahl"], d.status, (w) => CHAT_STATUS_TEXT[w] || w)}</section>
+        <section aria-labelledby="kc-fehler-titel"><h3 class="mt-2" id="kc-fehler-titel">Fehlercodes</h3>${liste("kc-fehler-titel", "Antworten nach Fehlercode", ["Fehlercode", "Anzahl"], d.fehlercode)}</section>
+        <section aria-labelledby="kc-modell-titel"><h3 class="mt-2" id="kc-modell-titel">Modelle</h3>${liste("kc-modell-titel", "Antworten nach Modell", ["Modell", "Anzahl"], d.modell)}</section>
+        <section aria-labelledby="kc-anweisung-titel"><h3 class="mt-2" id="kc-anweisung-titel">Systemanweisung</h3>${liste("kc-anweisung-titel", "Antworten nach Systemanweisung", ["Anweisung", "Anzahl"], d.anweisung)}</section>
+        <section aria-labelledby="kc-seite-titel"><h3 class="mt-2" id="kc-seite-titel">Seiten</h3>${liste("kc-seite-titel", "Fragen nach Seite", ["Seite", "Fragen"], d.seite, (w) => w.replace(ADMIN_PFAD, "/"))}</section>
+        <section aria-labelledby="kc-geraet-titel"><h3 class="mt-2" id="kc-geraet-titel">Geräte</h3>${liste("kc-geraet-titel", "Fragen nach Gerät", ["Gerät", "Fragen"], d.geraet, (w) => STAT_GERAET[w] || w)}</section>
+      </div>
+    </details>`;
+}
+
+// Alle Gespräche des Zeitraums, je Gespräch aufklappbar mit Wortlaut (Version 14, R46; nur anonymisierte Texte)
+function chatGespraecheHtml(g) {
+  const titel = `<h2 class="mt-2" id="stat-chat-gespraeche-titel" tabindex="-1">Alle Gespräche</h2>`;
+  if (g.error) {
+    return titel + `<p class="hinweis-box">${esc(g.error.code === "PGRST202" ? "Die Gesprächsliste fehlt in der Datenbank. Bitte schema.sql (Version 14) im SQL Editor ausführen." : adminFehlerText(g.error))}</p>`;
+  }
+  const d = g.data || {};
+  const liste = d.gespraeche || [];
+  const zeit = new Intl.DateTimeFormat("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" });
+  const uhr = new Intl.DateTimeFormat("de-DE", { timeStyle: "medium", timeZone: "Europe/Berlin" });
+  const gefragt = (m) => ["ok", "abgelehnt", "fehler"].includes(m.status);
+  const text = (wert, m) => {
+    if (wert) return `<span class="chat-protokoll-text">${esc(wert)}</span>`;
+    if (m.alt) return `<em>gelöscht (älter als 30 Tage)</em>`;
+    if (!gefragt(m)) return `<em>abgewiesen, ohne Text gespeichert</em>`;
+    return `<em>kein Text gespeichert</em>`;
+  };
+  const kopf = `<p class="klein-text">${STAT_ZAHL.format(zahlN(d.anzahl))} Gespräche im Zeitraum ${esc(datumText(d.von))} bis ${esc(datumText(d.bis))}${zahlN(d.anzahl) > liste.length ? `, angezeigt die neuesten ${STAT_ZAHL.format(liste.length)}` : ""}. Die Texte sind anonymisiert (Platzhalter wie [NAME], [TELEFON]) und werden nach 30 Tagen gelöscht. Nur für Admins.</p>`;
+  if (!liste.length) return titel + kopf + `<p>Keine Gespräche im Zeitraum.</p>`;
+  const zeilen = liste.map((ge, i) => {
+    const ms = ge.nachrichten || [];
+    const erste = ms[0] || {};
+    const fragen = ms.filter(gefragt).length;
+    const tokEin = ms.reduce((s, m) => s + zahlN(m.tokens_ein), 0), tokAus = ms.reduce((s, m) => s + zahlN(m.tokens_aus), 0);
+    const tokAnon = ms.reduce((s, m) => s + zahlN(m.tokens_anonym), 0);
+    const kosten = ms.reduce((s, m) => s + zahlN(m.kosten_usd), 0);
+    const verweis = ms.some((m) => m.verweis_service);
+    const fehler = ms.filter((m) => m.status === "fehler" || m.status === "abgelehnt").length;
+    const ja = ms.filter((m) => m.hilfreich === true).length, nein = ms.filter((m) => m.hilfreich === false).length;
+    const id = `chat-gespraech-${i}`;
+    const protokoll = ms.map((m) => `<li>
+        <p class="chat-protokoll-meta">${esc(uhr.format(new Date(m.zeit)))} · ${esc(CHAT_STATUS_TEXT[m.status] || m.status)}${m.fehlercode ? ` (${esc(m.fehlercode)})` : ""}${gefragt(m) ? ` · Tokens ${STAT_ZAHL.format(zahlN(m.tokens_ein))} ein / ${STAT_ZAHL.format(zahlN(m.tokens_aus))} aus${zahlN(m.tokens_anonym) ? ` + ${STAT_ZAHL.format(zahlN(m.tokens_anonym))} Anonymisierung` : ""} · ${esc(USD.format(zahlN(m.kosten_usd)))}${m.dauer_ms ? ` · ${(zahlN(m.dauer_ms) / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} s` : ""}` : ""}${m.hilfreich === true ? " · hilfreich: ja" : m.hilfreich === false ? " · hilfreich: nein" : ""}${m.verweis_service ? " · Verweis an Service/Kontakt" : ""}</p>
+        ${gefragt(m) || m.frage ? `<p><strong>Du:</strong> ${text(m.frage, m)}</p>` : ""}
+        <p><strong>BESSI:</strong> ${gefragt(m) ? text(m.antwort, m) : `<em>${esc(CHAT_STATUS_TEXT[m.status] || m.status)} – Hinweis auf den Service angezeigt</em>`}</p>
+      </li>`).join("");
+    return `<tr>
+        <td>${esc(zeit.format(new Date(ge.start)))}</td>
+        <td>${esc(String(erste.seite || "–").replace(ADMIN_PFAD, "/"))}</td>
+        <td>${esc(STAT_GERAET[erste.geraet] || erste.geraet || "–")}</td>
+        <td>${STAT_ZAHL.format(fragen)}</td>
+        <td>${STAT_ZAHL.format(tokEin)} / ${STAT_ZAHL.format(tokAus)}${tokAnon ? ` <span class="klein-text">(+${STAT_ZAHL.format(tokAnon)})</span>` : ""}</td>
+        <td>${esc(USD.format(kosten))}</td>
+        <td>${verweis ? "ja" : "nein"}</td>
+        <td>${fehler ? STAT_ZAHL.format(fehler) : "–"}</td>
+        <td>${ja || nein ? `${ja} ja / ${nein} nein` : "–"}</td>
+        <td><button type="button" class="chat-verlauf-knopf" aria-expanded="false" aria-controls="${id}">Verlauf anzeigen</button></td>
+      </tr>
+      <tr class="chat-verlauf-zeile" id="${id}" hidden><td colspan="10"><ol class="chat-protokoll" aria-label="Verlauf vom ${esc(zeit.format(new Date(ge.start)))}">${protokoll}</ol></td></tr>`;
+  }).join("");
+  return titel + kopf + `<div class="tabelle-rahmen chat-gespraeche" role="region" aria-labelledby="stat-chat-gespraeche-titel" tabindex="0">
+      <table class="admin-tabelle"><caption class="sr-only">Alle Gespräche mit BESSI im Zeitraum</caption>
+        <thead><tr>${["Start", "Seite", "Gerät", "Fragen", "Tokens ein / aus", "Kosten", "Verweis Service/Kontakt", "Fehler", "Hilfreich", "Verlauf"].map((k) => `<th scope="col">${esc(k)}</th>`).join("")}</tr></thead>
+        <tbody>${zeilen}</tbody>
+      </table>
+    </div>`;
+}
+
+async function seiteAdminChat({ session, fehler }) {
+  const app = document.getElementById("admin-app");
+  if (!(await adminZugang(app, session, fehler))) return;
+  let r;
+  try { r = await mitFrist(sb().rpc("chat_status")); } catch (f) { r = { error: f }; }
+  const aktiv = r.error || !r.data ? null : Boolean(r.data.aktiv);
+  const stoerung = r.error ? (r.error.code === "PGRST202" ? "Version 13 fehlt in der Datenbank. Bitte schema.sql und seed.sql ausführen." : adminFehlerText(r.error)) : "";
+  app.innerHTML = `
+    <section aria-labelledby="ki-chat-titel" class="chat-schalter">
+      <h2 id="ki-chat-titel" tabindex="-1">Ein- und ausschalten</h2>
+      <p id="ki-chat-stand" class="ki-chat-stand">${chatStandText(aktiv)}</p>
+      ${aktiv === null ? `<p class="hinweis-box">${esc(stoerung || "Der Zustand konnte nicht gelesen werden.")}</p>`
+        : `<p><button class="btn btn-dunkel" type="button" id="ki-chat-schalten">${aktiv ? "KI-Chat ausschalten" : "KI-Chat einschalten"}</button></p>`}
+      <p class="klein-text">Grenzen und Modell ändern Sie im SQL Editor (Tabelle chat_einstellung).</p>
+    </section>
+    <form class="stat-filter mt-2" id="chat-filter" aria-label="Zeitraum der Chat-Auswertung">
+      <div class="feld"><label for="cf-zeitraum">Zeitraum</label>
+        <select id="cf-zeitraum">
+          <option value="1">Heute</option><option value="7" selected>Letzte 7 Tage</option><option value="14">Letzte 14 Tage</option>
+          <option value="30">Letzte 30 Tage</option><option value="monat">Dieser Monat</option>
+        </select></div>
+    </form>
+    <div id="stat-chat"><p class="hinweis-box">Die Chat-Kennzahlen werden geladen …</p></div>`;
+
+  const box = document.getElementById("stat-chat");
+  const wahl = document.getElementById("cf-zeitraum");
+  let laufNr = 0;
+  async function laden() {
+    const h = new Date();
+    const vonD = wahl.value === "monat" ? new Date(h.getFullYear(), h.getMonth(), 1) : tageZurueck(Number(wahl.value));
+    const von = isoTag(vonD), bis = isoTag(h);
+    const nr = ++laufNr;
+    const holen = (name) => mitFrist(sb().rpc(name, { p_von: von, p_bis: bis })).catch((f) => ({ error: f }));
+    const [k, g] = await Promise.all([holen("admin_chat_statistik"), holen("admin_chat_gespraeche")]);
+    if (nr !== laufNr) return;
+    if (k.error) {
+      box.innerHTML = `<p class="hinweis-box">${esc(k.error.code === "PGRST202" ? "Die Chat-Kennzahlen fehlen in der Datenbank. Bitte schema.sql (Version 13) im SQL Editor ausführen." : adminFehlerText(k.error))}</p>`;
+      return;
+    }
+    box.innerHTML = chatKennzahlenHtml(k.data) + chatGespraecheHtml(g);
+    ansage(`Chat-Auswertung aktualisiert: ${datumText(von)} bis ${datumText(bis)}.`);
+  }
+  // Aufklappen je Gespräch: Button steuert die Zeile darunter (aria-expanded / aria-controls)
+  box.addEventListener("click", (e) => {
+    const knopf = e.target.closest(".chat-verlauf-knopf");
+    if (!knopf) return;
+    const zeile = document.getElementById(knopf.getAttribute("aria-controls"));
+    const offen = knopf.getAttribute("aria-expanded") === "true";
+    knopf.setAttribute("aria-expanded", String(!offen));
+    knopf.textContent = offen ? "Verlauf anzeigen" : "Verlauf schließen";
+    if (zeile) zeile.hidden = offen;
+  });
+  tooltipBinden(box);
+  document.getElementById("chat-filter").addEventListener("submit", (e) => e.preventDefault());
+  wahl.addEventListener("change", laden);
+  chatSchalterBinden(aktiv, laden);
+  laden();
+}
+
 const KONTO_START = {
   "anmelden.html": seiteAnmelden, "registrieren.html": seiteRegistrieren,
   "passwort-vergessen.html": seiteVergessen, "passwort-neu.html": seitePasswortNeu, "konto.html": seiteKonto,
-  "admin.html": seiteAdmin, "admin-statistik.html": seiteAdminStatistik
+  "admin.html": seiteAdmin, "admin-produkte.html": seiteAdminProdukte, "admin-bestellungen.html": seiteAdminBestellungen,
+  "admin-konten.html": seiteAdminKonten, "admin-statistik.html": seiteAdminStatistik, "admin-chat.html": seiteAdminChat
 };
 
 // Adresse nach einem Link aus der E-Mail aufräumen (Code und Fehler nicht in Verlauf und Lesezeichen)
@@ -2180,6 +2745,7 @@ async function anmeldungStarten() {
   const client = sb();
   client.auth.onAuthStateChange((ereignis, s) => {
     kontoKopf(Boolean(s));
+    if (ereignis === "SIGNED_OUT") adminMenue(false);
     if (ereignis === "SIGNED_OUT") document.dispatchEvent(new CustomEvent("bc:abgemeldet"));
   });
   let session = null, fehler = null;
@@ -2221,7 +2787,7 @@ async function anmeldungStarten() {
    Messplan: planung/statistik-implementierungsplan_V1.0.md, Abschnitt 3. */
 const STATISTIK = {
   stufe0: true,                        // false = ohne Einwilligung gar nichts senden (rechtlich prüfen)
-  fassung: "2026-12-04b",               // Fassung der Datenschutzerklärung; neue Fassung = Banner erscheint erneut
+  fassung: "2026-12-09",                // Fassung der Datenschutzerklärung; neue Fassung = Banner erscheint erneut (09.12.: KI-Assistent)
   laufzeitTage: 183,                   // Einwilligung gilt 6 Monate (R33)
   schluessel: "bc-einwilligung",       // localStorage: nur die Entscheidung
   sitzungSchluessel: "bc-statistik-sitzung",   // sessionStorage: zufällige Nummer, nur mit Einwilligung
@@ -2264,6 +2830,26 @@ function einwilligungLesen() {
   } catch (f) { return null; }
 }
 const statistikErlaubt = () => { const e = einwilligungLesen(); return Boolean(e && e.statistik); };
+// Eigene Einwilligung für den KI-Assistenten BESSI (Version 13, R41), getrennt von der Statistik
+// Eigener Eintrag „bc-ki“, damit die Zustimmung im Chatfenster die Statistik-Wahl nicht berührt.
+const KI_EINWILLIGUNG = { schluessel: "bc-ki", fassung: "2026-12-10", laufzeitTage: 183 };
+function kiErlaubt() {
+  try {
+    const e = JSON.parse(lokalerSpeicher.getItem(KI_EINWILLIGUNG.schluessel) || "null");
+    if (!e || e.fassung !== KI_EINWILLIGUNG.fassung || e.ki !== true) return false;
+    const tage = (Date.now() - Date.parse(e.datum)) / 86400000;
+    return tage >= 0 && tage <= KI_EINWILLIGUNG.laufzeitTage;
+  } catch (f) { return false; }
+}
+function kiSetzen(erlaubt) {
+  if (erlaubt) lokalerSpeicher.setItem(KI_EINWILLIGUNG.schluessel, JSON.stringify({ fassung: KI_EINWILLIGUNG.fassung, ki: true, datum: new Date().toISOString() }));
+  else {
+    try { localStorage.removeItem(KI_EINWILLIGUNG.schluessel); } catch (e) { /* nichts zu tun */ }
+    try { sessionStorage.removeItem("bc-chat"); } catch (e) { /* nichts zu tun */ }
+  }
+  document.dispatchEvent(new CustomEvent("bc:einwilligung"));
+}
+let cookieEinstellungenOeffnen = () => {};   // wird vom Banner gesetzt (z. B. für den Link im Chatfenster)
 
 function statUuid() {
   if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -2338,11 +2924,12 @@ window.addEventListener("pagehide", () => statSenden(true));
 
 // Nutzergruppe aus der Anmeldung (nur besucher/kunde/admin; keine Konto-ID verlässt diese Funktion)
 async function statGruppeFestlegen(session) {
-  if (!session || statIstBot()) { statGruppe = "besucher"; statGruppeGesetzt(); return; }
+  if (!session || statIstBot()) { statGruppe = "besucher"; adminMenue(false); statGruppeGesetzt(); return; }
   try {
     const r = await mitFrist(sb().from("konto").select("rolle(code)").eq("konto_id", session.user.id).maybeSingle());
     statGruppe = r.data && r.data.rolle && r.data.rolle.code === "ADMIN" ? "admin" : "kunde";
   } catch (f) { statGruppe = "kunde"; }
+  adminMenue(statGruppe === "admin");
   statGruppeGesetzt();
 }
 
@@ -2375,6 +2962,12 @@ function statPreisAufAnfrage(produkt) {
         <button class="btn cookie-knopf" type="button" data-cookie="einstellungen" aria-expanded="false" aria-controls="cookie-details">Einstellungen</button>
       </div>
       <div id="cookie-details" class="cookie-details" hidden>
+        <fieldset class="cookie-wahl">
+          <legend>Ihre Auswahl</legend>
+          <label class="checkbox"><input type="checkbox" id="cookie-statistik"> Statistik: anonym zählen, wie der Shop genutzt wird</label>
+          <label class="checkbox"><input type="checkbox" id="cookie-ki"> KI-Assistent BESSI (Zustimmung auch direkt im Chatfenster; Fragen gehen an den KI-Anbieter Anthropic, USA). <a href="${BASIS}datenschutz.html#ki-chat">Mehr dazu</a></label>
+          <p><button class="btn cookie-knopf" type="button" data-cookie="speichern">Auswahl speichern</button></p>
+        </fieldset>
         <h3>Was gespeichert wird und wie lange</h3>
         <div class="tabelle-rahmen" role="region" aria-label="Speicher-Einträge mit Laufzeit" tabindex="0">
           <table class="admin-tabelle">
@@ -2385,6 +2978,9 @@ function statPreisAufAnfrage(produkt) {
               <tr><td>bc-warenkorb</td><td>Browser (sessionStorage)</td><td>Warenkorb</td><td>bis der Tab geschlossen wird</td><td>ja</td></tr>
               <tr><td>bc-anmeldung</td><td>Browser (localStorage)</td><td>angemeldet bleiben</td><td>bis zur Abmeldung</td><td>ja, nur bei Anmeldung</td></tr>
               <tr><td>Statistik-Einträge</td><td>Datenbank Supabase, Frankfurt</td><td>Kennzahlen für den Shop-Betreiber, ohne Namen und E-Mails</td><td>30 Tage</td><td>nein, nur mit Einwilligung (anonyme Seitenaufrufe auch ohne)</td></tr>
+              <tr><td>bc-ki</td><td>Browser (localStorage)</td><td>Ihre Zustimmung zum KI-Assistenten merken</td><td>6 Monate</td><td>ja, nur nach Zustimmung</td></tr>
+              <tr><td>bc-chat</td><td>Browser (sessionStorage)</td><td>KI-Chat: zufällige Gesprächsnummer und Verlauf, damit BESSI den Zusammenhang kennt</td><td>bis der Tab geschlossen wird</td><td>nein, nur mit Einwilligung KI-Assistent</td></tr>
+              <tr><td>KI-Chat-Einträge</td><td>Datenbank Supabase, Frankfurt; Verarbeitung der Frage beim KI-Anbieter Anthropic (USA)</td><td>Antwort erzeugen; Fragen und Antworten anonymisiert (Platzhalter statt Personendaten), Kennzahlen ohne Text; IP-Adresse nur als Hash gegen Missbrauch</td><td>Texte 30 Tage, IP-Hash bis zum Folgetag, Kennzahlen 13 Monate</td><td>nein, nur mit Einwilligung KI-Assistent</td></tr>
             </tbody>
           </table>
         </div>
@@ -2400,12 +2996,17 @@ function statPreisAufAnfrage(produkt) {
   const stand = b.querySelector("#cookie-stand");
   let geoeffnetVon = null;
 
-  function abstand() { document.body.style.paddingBottom = b.hidden ? "" : `${b.offsetHeight}px`; }
+  function abstand() {
+    document.body.style.paddingBottom = b.hidden ? "" : `${b.offsetHeight}px`;
+    document.documentElement.style.setProperty("--banner-hoehe", b.hidden ? "0px" : `${b.offsetHeight}px`);
+  }
   function standZeigen() {
     const e = einwilligungLesen();
+    const ki = kiErlaubt();
     stand.textContent = !e ? ""
-      : e.statistik ? `Ihre Auswahl: Statistik erlaubt (seit ${datumText(e.datum)}). Mit „Nur notwendige“ widerrufen Sie sofort.`
-      : `Ihre Auswahl: nur notwendige (seit ${datumText(e.datum)}).`;
+      : `Ihre Auswahl (seit ${datumText(e.datum)}): Statistik ${e.statistik ? "erlaubt" : "nicht erlaubt"}, KI-Assistent ${ki ? "erlaubt" : "nicht erlaubt"}. Mit „Nur notwendige“ widerrufen Sie beides sofort.`;
+    b.querySelector("#cookie-statistik").checked = Boolean(e && e.statistik);
+    b.querySelector("#cookie-ki").checked = ki;
   }
   function detailsSetzen(offen) {
     details.hidden = !offen;
@@ -2425,9 +3026,11 @@ function statPreisAufAnfrage(produkt) {
     geoeffnetVon = null;
     if (ziel) { if (ziel.tagName === "H1") ziel.setAttribute("tabindex", "-1"); ziel.focus(); }
   }
-  function entscheiden(erlaubt) {
+  function entscheiden(erlaubt, ki) {
     const vorher = einwilligungLesen();
+    if (ki === undefined) ki = kiErlaubt();                              // „Statistik erlauben“ ändert den KI-Schalter nicht
     lokalerSpeicher.setItem(STATISTIK.schluessel, JSON.stringify({ fassung: STATISTIK.fassung, statistik: erlaubt, datum: new Date().toISOString() }));
+    if (ki !== kiErlaubt()) kiSetzen(ki);
     statEntscheidungOffen = false;
     if (erlaubt) {
       // Seitenaufruf dieser Seite gehört schon zur Sitzung (gemessen, aber noch nicht gesendet)
@@ -2440,9 +3043,7 @@ function statPreisAufAnfrage(produkt) {
     if (!vorher || vorher.statistik !== erlaubt) messen("consent_update", { einwilligung: erlaubt ? "erlaubt" : "abgelehnt" });
     statSenden();
     schliessen();
-    melde(erlaubt
-      ? "Danke, die Statistik ist erlaubt. Widerrufen können Sie jederzeit über „Cookie-Einstellungen“ unten auf der Seite."
-      : "Gespeichert: nur notwendige Speicher. Es wird keine Statistik mit Sitzung erfasst.");
+    melde(`Gespeichert: Statistik ${erlaubt ? "erlaubt" : "nicht erlaubt"}, KI-Assistent ${ki ? "erlaubt" : "nicht erlaubt"}. Ändern können Sie das jederzeit über „Cookie-Einstellungen“ unten auf der Seite.`);
   }
 
   b.addEventListener("click", (e) => {
@@ -2450,7 +3051,8 @@ function statPreisAufAnfrage(produkt) {
     if (!k) return;
     const was = k.dataset.cookie;
     if (was === "erlauben") entscheiden(true);
-    if (was === "ablehnen") entscheiden(false);
+    if (was === "ablehnen") entscheiden(false, false);
+    if (was === "speichern") entscheiden(b.querySelector("#cookie-statistik").checked, b.querySelector("#cookie-ki").checked);
     if (was === "einstellungen") detailsSetzen(details.hidden);
     if (was === "schliessen") { if (einwilligungLesen()) schliessen(); else { detailsSetzen(false); knopfDetails.focus(); } }
   });
@@ -2458,6 +3060,7 @@ function statPreisAufAnfrage(produkt) {
     geoeffnetVon = k;
     zeigen(true, true);
   }));
+  cookieEinstellungenOeffnen = (von) => { geoeffnetVon = von || null; zeigen(true, true); };
   window.addEventListener("resize", () => { if (!b.hidden) abstand(); });
 
   // Beim ersten Besuch (oder nach 6 Monaten / neuer Fassung) sofort fragen, auf jeder Seite.
@@ -2493,6 +3096,337 @@ function statPreisAufAnfrage(produkt) {
     nachPreisen(() => messen("begin_checkout", { wert_netto: korbNetto(korbLesen()) }));
     kasse.addEventListener("focusin", () => messen("form_start"), { once: true });   // nur das Ereignis, nie Eingaben
   }
+})();
+
+/* 15. KI-Chat „BESSI“ (Version 13, Entscheidungen R39 bis R45) ----------------------------
+   Button „KI-Chat“ unten rechts öffnet ein Fenster. Nutzung nur mit eigener Einwilligung „KI-Assistent“.
+   Die Frage geht an die Supabase Edge Function "chat" (dort liegt der API-Schlüssel, nie hier).
+   Anzeige nur als Text (textContent), nie als HTML. Im sessionStorage "bc-chat" stehen nur die zufällige
+   Gesprächsnummer und der Verlauf dieses Tabs. Regeln: planung/chatbot-regeln_V1.0.md */
+const CHAT = {
+  schluessel: "bc-chat",
+  maxZeichen: 500,              // die Funktion prüft erneut; die Datenbank kann weniger festlegen
+  maxVerlauf: 10,               // nur die letzten 10 Nachrichten gehen an die KI
+  zeitlimitMs: 45000,
+  service: "service@BESSCharger.de-test",
+  funktion: "clever-action"     // Name der Edge Function in Supabase (vergeben beim Anlegen, nicht änderbar)
+};
+(function () {
+  if (!dbEingerichtet() || ADMIN_SEITEN.some(([datei]) => datei === SEITE)) return;
+  const c = window.BC_SUPABASE;
+  let zustand = { id: null, verlauf: [], ende: false };   // verlauf: {rolle, text, nachricht_id?, bewertet?}
+  let laeuft = false;
+  let statusAktiv = null;
+  let maxZeichen = CHAT.maxZeichen;
+
+  function laden() {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(CHAT.schluessel) || "null");
+      if (s && /^[0-9a-f-]{36}$/.test(s.id) && Array.isArray(s.verlauf)) zustand = { id: s.id, verlauf: s.verlauf.slice(-20), ende: Boolean(s.ende) };
+    } catch (e) { /* neuer Chat */ }
+  }
+  function sichern() {
+    if (!kiErlaubt()) return;
+    try { sessionStorage.setItem(CHAT.schluessel, JSON.stringify(zustand)); } catch (e) { /* Speicher voll oder gesperrt */ }
+  }
+
+  const knopf = document.createElement("button");
+  knopf.type = "button";
+  knopf.className = "chat-knopf";
+  knopf.setAttribute("aria-expanded", "false");
+  knopf.setAttribute("aria-controls", "bessi");
+  knopf.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4z"/></svg><span>KI-Chat</span>';
+
+  const fenster = document.createElement("section");
+  fenster.className = "chat-fenster";
+  fenster.id = "bessi";
+  fenster.hidden = true;
+  fenster.setAttribute("role", "dialog");
+  fenster.setAttribute("aria-modal", "false");
+  fenster.setAttribute("aria-labelledby", "bessi-titel");
+  fenster.innerHTML = `
+    <div class="chat-kopf">
+      <h2 id="bessi-titel" tabindex="-1">Ich bin BESSI, dein KI-Assistent</h2>
+      <button type="button" class="chat-zu" aria-label="KI-Chat schließen"><span aria-hidden="true">×</span></button>
+    </div>
+    <div class="chat-zustimmung" id="bessi-zustimmung" hidden>
+      <p><strong>Bevor es losgeht:</strong> BESSI ist eine KI. Deine Fragen gehen über unseren Server an den KI-Anbieter Anthropic (USA) und werden anonymisiert 30 Tage gespeichert.
+        <a href="${BASIS}datenschutz.html#ki-chat">Datenschutz</a></p>
+      <div class="chat-zustimmung-knoepfe">
+        <button type="button" class="btn chat-ja">Einverstanden, Chat starten</button>
+        <button type="button" class="btn chat-nein">Nein danke</button>
+      </div>
+      <p class="chat-klein">Widerruf jederzeit über „Cookie-Einstellungen“ unten auf der Seite.</p>
+    </div>
+    <div class="chat-sperre" id="bessi-sperre" hidden></div>
+    <div class="chat-verlauf" id="bessi-verlauf" role="log" aria-live="polite" aria-relevant="additions" tabindex="0" aria-label="Gesprächsverlauf"></div>
+    <p class="chat-status" id="bessi-status" role="status"></p>
+    <form class="chat-form" id="bessi-form" novalidate>
+      <label for="bessi-eingabe">Deine Frage</label>
+      <textarea id="bessi-eingabe" rows="5" maxlength="${CHAT.maxZeichen}" aria-describedby="bessi-zaehler bessi-demo"></textarea>
+      <div class="chat-form-fuss">
+        <span class="chat-zaehler" id="bessi-zaehler">0 / ${CHAT.maxZeichen} Zeichen</span>
+        <button type="submit" class="btn">Senden</button>
+      </div>
+      <p class="demo-form-hinweis" id="bessi-demo">Demo: Bitte keine echten Daten eingeben.</p>
+    </form>`;
+  document.body.append(knopf, fenster);
+
+  const verlaufEl = fenster.querySelector("#bessi-verlauf");
+  const sperre = fenster.querySelector("#bessi-sperre");
+  const statusEl = fenster.querySelector("#bessi-status");
+  const form = fenster.querySelector("#bessi-form");
+  const eingabe = fenster.querySelector("#bessi-eingabe");
+  const zaehler = fenster.querySelector("#bessi-zaehler");
+  const sendenKnopf = form.querySelector('button[type="submit"]');
+  const zustimmung = fenster.querySelector("#bessi-zustimmung");
+  fenster.querySelector(".chat-ja").addEventListener("click", () => { kiSetzen(true); ansage("Danke. Der Chat ist gestartet."); });
+  fenster.querySelector(".chat-nein").addEventListener("click", schliessen);
+
+  // Antwort formatiert anzeigen, ohne HTML: **fett**, _kursiv_ und Zeilen mit „- “ als Liste (nur DOM-Knoten mit textContent)
+  function inlineSetzen(ziel, zeile) {
+    const teile = zeile.split(/(\*\*[^*\n]+\*\*|_[^_\n]+_)/);
+    teile.forEach((s) => {
+      if (!s) return;
+      let el;
+      if (/^\*\*[^*]+\*\*$/.test(s)) { el = document.createElement("strong"); el.textContent = s.slice(2, -2); }
+      else if (/^_[^_]+_$/.test(s)) { el = document.createElement("em"); el.textContent = s.slice(1, -1); }
+      else el = document.createTextNode(s.replace(/\*/g, ""));
+      ziel.append(el);
+    });
+  }
+  function textSetzen(ziel, text) {
+    let liste = null;
+    String(text).split("\n").forEach((zeile) => {
+      const punkt = zeile.match(/^\s*[-•]\s+(.*)$/);
+      if (punkt) {
+        if (!liste) { liste = document.createElement("ul"); ziel.append(liste); }
+        const li = document.createElement("li");
+        inlineSetzen(li, punkt[1]);
+        liste.append(li);
+      } else if (zeile.trim()) {
+        liste = null;
+        const p = document.createElement("p");
+        inlineSetzen(p, zeile);
+        ziel.append(p);
+      }
+    });
+  }
+
+  // Eine Nachricht anzeigen: nur Text, nie HTML
+  // Verweist BESSI (oder ein fester Hinweis) auf Service oder Kontaktformular, steht darunter ein Link zum Kontaktformular.
+  // Das Fenster entscheidet das selbst, unabhängig von der KI (gilt auch für Grenze, Feierabend, Fehler).
+  const KONTAKT_HINWEIS = /service@besscharger|kontaktformular|kontakt\.html/i;
+  function kontaktLinkAnhaengen(ziel, text) {
+    if (SEITE === "kontakt.html" || !KONTAKT_HINWEIS.test(String(text))) return;
+    const p = document.createElement("p");
+    p.className = "chat-kontakt";
+    const a = document.createElement("a");
+    a.className = "chat-kontakt-link";
+    a.href = BASIS + "kontakt.html";
+    a.textContent = "Zum Kontaktformular";
+    p.append(a);
+    ziel.append(p);
+  }
+  function nachrichtZeigen(n, index) {
+    const el = document.createElement("div");
+    el.className = `chat-nachricht chat-${n.rolle === "user" ? "du" : "bessi"}`;
+    const wer = document.createElement("span");
+    wer.className = "chat-wer";
+    wer.textContent = n.rolle === "user" ? "Du" : "BESSI";
+    const text = document.createElement("div");
+    text.className = "chat-text";
+    if (n.rolle === "user") { const p = document.createElement("p"); p.textContent = n.text; text.append(p); }
+    else { textSetzen(text, n.text); kontaktLinkAnhaengen(text, n.text); }
+    el.append(wer, text);
+    if (n.rolle === "assistant" && n.nachricht_id) el.append(bewertungEl(n, index));
+    verlaufEl.append(el);
+    verlaufEl.scrollTop = verlaufEl.scrollHeight;
+  }
+  function bewertungEl(n, index) {
+    const box = document.createElement("div");
+    box.className = "chat-bewertung";
+    if (n.bewertet) { box.textContent = "Danke für deine Bewertung."; return box; }
+    const frage = document.createElement("span");
+    frage.id = `bessi-bew-${index}`;
+    frage.textContent = "War die Antwort hilfreich?";
+    box.append(frage);
+    [["Ja", true], ["Nein", false]].forEach(([wort, wert]) => {
+      const k = document.createElement("button");
+      k.type = "button";
+      k.className = "link-knopf";
+      k.textContent = wort;
+      k.setAttribute("aria-describedby", frage.id);
+      k.addEventListener("click", () => bewerten(n, wert, box));
+      box.append(k);
+    });
+    return box;
+  }
+  async function bewerten(n, wert, box) {
+    box.querySelectorAll("button").forEach((k) => { k.disabled = true; });
+    let ok = false;
+    try {
+      const r = await fetch(`${c.url}/rest/v1/rpc/chat_bewerten`, {
+        method: "POST", credentials: "omit",
+        headers: { "Content-Type": "application/json", apikey: c.publishableKey },
+        body: JSON.stringify({ p_nachricht_id: n.nachricht_id, p_hilfreich: wert })
+      });
+      ok = r.ok;
+    } catch (e) { ok = false; }
+    n.bewertet = true;   // nicht erneut fragen, auch wenn die Bewertung nicht ankam
+    sichern();
+    box.textContent = ok ? "Danke für deine Bewertung." : "Die Bewertung konnte nicht gespeichert werden.";
+    ansage(box.textContent);
+  }
+
+  function zaehlerSetzen() {
+    const n = eingabe.value.length;
+    zaehler.textContent = `${n} / ${maxZeichen} Zeichen`;
+    zaehler.classList.toggle("chat-zaehler-voll", n >= maxZeichen);
+  }
+  let letzteAnsage = 0;
+  eingabe.addEventListener("input", () => {
+    zaehlerSetzen();
+    const n = eingabe.value.length;
+    const stufe = n >= maxZeichen ? 2 : n >= maxZeichen - 50 ? 1 : 0;
+    if (stufe > letzteAnsage) ansage(stufe === 2 ? `Höchstens ${maxZeichen} Zeichen erreicht.` : `Noch ${maxZeichen - n} Zeichen frei.`);
+    letzteAnsage = stufe;
+  });
+  eingabe.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); }
+  });
+
+  // Was im Fenster gilt: Einwilligung fehlt, Chat aus, Grenze erreicht oder bereit
+  function sperreZeigen(text, mitCookieKnopf) {
+    sperre.textContent = "";
+    const p = document.createElement("p");
+    p.textContent = text;
+    sperre.append(p);
+    kontaktLinkAnhaengen(sperre, text);
+    if (mitCookieKnopf) {
+      const k = document.createElement("button");
+      k.type = "button";
+      k.className = "btn btn-hell-rand";
+      k.textContent = "Cookie-Einstellungen öffnen";
+      k.addEventListener("click", () => cookieEinstellungenOeffnen(knopf));
+      sperre.append(k);
+    }
+    sperre.hidden = false;
+    form.hidden = true;
+    zustimmung.hidden = true;
+  }
+  function bereit() {
+    sperre.hidden = true;
+    zustimmung.hidden = true;
+    form.hidden = false;
+    zaehlerSetzen();
+  }
+  async function statusLaden() {
+    try {
+      const r = await fetch(`${c.url}/rest/v1/rpc/chat_status`, {
+        method: "POST", credentials: "omit",
+        headers: { "Content-Type": "application/json", apikey: c.publishableKey }, body: "{}"
+      });
+      if (!r.ok) throw new Error(String(r.status));
+      const s = await r.json();
+      statusAktiv = { aktiv: Boolean(s.aktiv), text: s.text || "" };
+      if (Number(s.max_zeichen) > 0) maxZeichen = Math.min(CHAT.maxZeichen, Number(s.max_zeichen));
+      eingabe.maxLength = maxZeichen;
+    } catch (e) {
+      statusAktiv = { aktiv: false, text: `BESSI ist gerade nicht erreichbar. Bitte versuch es später noch einmal oder schreib unserem Service: ${CHAT.service}` };
+    }
+  }
+  async function anzeigen() {
+    if (!kiErlaubt()) {
+      sperre.hidden = true;
+      form.hidden = true;
+      zustimmung.hidden = false;
+      return;
+    }
+    if (zustand.ende) { sperreZeigen(`Dieses Gespräch ist beendet. Unser Service hilft dir gern weiter: ${CHAT.service}`, false); return; }
+    sperreZeigen("Einen Moment, BESSI wird geladen …", false);
+    await statusLaden();
+    if (!statusAktiv.aktiv) { sperreZeigen(statusAktiv.text, false); return; }
+    bereit();
+  }
+
+  function oeffnen() {
+    laden();
+    if (!kiErlaubt()) zustand = { id: null, verlauf: [], ende: false };
+    verlaufEl.textContent = "";
+    if (!zustand.verlauf.length) nachrichtZeigen({ rolle: "assistant", text: "Hallo! Ich bin **BESSI, eine KI**. Ich beantworte gern deine Fragen zu unseren Ladesäulen, Leistungen und zum Shop." }, -1);
+    zustand.verlauf.forEach((n, i) => nachrichtZeigen(n, i));
+    fenster.hidden = false;
+    knopf.setAttribute("aria-expanded", "true");
+    knopf.classList.add("chat-knopf-offen");
+    anzeigen().then(() => { (!zustimmung.hidden ? fenster.querySelector(".chat-ja") : form.hidden ? fenster.querySelector("#bessi-titel") : eingabe).focus(); });
+  }
+  function schliessen() {
+    fenster.hidden = true;
+    knopf.setAttribute("aria-expanded", "false");
+    knopf.classList.remove("chat-knopf-offen");
+    knopf.focus();
+  }
+  knopf.addEventListener("click", () => (fenster.hidden ? oeffnen() : schliessen()));
+  fenster.querySelector(".chat-zu").addEventListener("click", schliessen);
+  fenster.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); schliessen(); } });
+  document.addEventListener("bc:einwilligung", () => { if (!kiErlaubt()) zustand = { id: null, verlauf: [], ende: false }; if (!fenster.hidden) oeffnen(); });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (laeuft || !kiErlaubt()) return;
+    const frage = eingabe.value.trim();
+    if (!frage) { statusEl.textContent = "Bitte schreib zuerst eine Frage."; eingabe.focus(); return; }
+    if (frage.length > maxZeichen) { statusEl.textContent = `Bitte höchstens ${maxZeichen} Zeichen.`; eingabe.focus(); return; }
+    if (!zustand.id) zustand.id = statUuid();
+    const mitgeben = zustand.verlauf.filter((n) => n.text && (n.rolle === "user" || n.nachricht_id))
+      .slice(-CHAT.maxVerlauf).map((n) => ({ rolle: n.rolle, text: n.text.slice(0, n.rolle === "user" ? CHAT.maxZeichen : 2000) }));
+    const neu = { rolle: "user", text: frage };
+    zustand.verlauf.push(neu);
+    nachrichtZeigen(neu, zustand.verlauf.length - 1);
+    sichern();
+    eingabe.value = "";
+    zaehlerSetzen();
+    laeuft = true;
+    sendenKnopf.disabled = true;
+    eingabe.setAttribute("aria-busy", "true");
+    statusEl.textContent = "BESSI schreibt dir …";
+
+    const abbruch = new AbortController();
+    const uhr = setTimeout(() => abbruch.abort(), CHAT.zeitlimitMs);
+    let d = null;
+    try {
+      const r = await fetch(`${c.url}/functions/v1/${CHAT.funktion}`, {
+        method: "POST", credentials: "omit", signal: abbruch.signal,
+        headers: { "Content-Type": "application/json", apikey: c.publishableKey },
+        body: JSON.stringify({ gespraech_id: zustand.id, frage, verlauf: mitgeben, seite: statSeite(), geraet: statGeraet() })
+      });
+      d = await r.json().catch(() => null);
+    } catch (f) { d = null; }
+    clearTimeout(uhr);
+    laeuft = false;
+    sendenKnopf.disabled = false;
+    eingabe.removeAttribute("aria-busy");
+    statusEl.textContent = "";
+
+    const antwort = {
+      rolle: "assistant",
+      text: (d && typeof d.text === "string" && d.text) || `Das hat leider nicht geklappt. Bitte versuch es gleich noch einmal oder schreib unserem Service: ${CHAT.service}`
+    };
+    if (d && d.status === "ok" && d.nachricht_id) antwort.nachricht_id = d.nachricht_id;
+    if (!(d && d.status === "ok")) antwort.hinweis = true;      // Systemhinweis: geht nicht als Verlauf an die KI
+    zustand.verlauf.push(antwort);
+    nachrichtZeigen(antwort, zustand.verlauf.length - 1);
+    if (d && ["grenze_gespraech", "grenze_besucher", "grenze_tag", "grenze_monat", "aus"].includes(d.status)) {
+      zustand.ende = d.status === "grenze_gespraech";
+      sperreZeigen(antwort.text, false);
+    } else if (d && d.status === "ok" && Number(d.fragen_rest) === 0) {
+      zustand.ende = true;
+      sperreZeigen(`Das war deine 10. Frage in diesem Gespräch. Für alles Weitere hilft dir unser Service gern weiter: ${CHAT.service}`, false);
+    }
+    sichern();
+    if (!form.hidden) eingabe.focus();
+  });
 })();
 
 /* 12. Daten laden (am Ende, damit alle Abschnitte oben auf „bc:daten“ hören) */
