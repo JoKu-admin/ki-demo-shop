@@ -1661,12 +1661,15 @@ async function seiteKonto({ session, fehler, linkFehler, kamMitCode }) {
         ${kunde ? `<div><dt>Unternehmen</dt><dd>${esc(kunde.firmenname)}</dd></div>` : ""}
       </dl>
       <p class="klein-text">Name und E-Mail-Adresse ändern wir auf Wunsch für Sie: [TELEFON], [E-MAIL].</p>
+      <div class="knopfreihe konto-abmelden-oben">
+        <button class="btn btn-hell-rand js-abmelden" type="button">Abmelden</button>
+      </div>
     </section>
     ${adminTeil}
     ${bestellTeil}
     ${teil}
     <div class="knopfreihe">
-      <button class="btn btn-hell-rand" type="button" id="abmelden">Abmelden</button>
+      <button class="btn btn-hell-rand js-abmelden" type="button" id="abmelden">Abmelden</button>
     </div>
     ${daten && daten.admin ? "" : loeschenHtml()}`;
 
@@ -1694,10 +1697,11 @@ async function seiteKonto({ session, fehler, linkFehler, kamMitCode }) {
   });
 
   // Abmelden: Anmeldung beim Server beenden; ohne Verbindung wenigstens in diesem Browser
-  const abmelden = document.getElementById("abmelden");
-  abmelden.addEventListener("click", async () => {
+  // Zwei gleiche Knöpfe: oben bei „Ihre Angaben“ und am Ende der Seite (Entscheidung 11.12.2026)
+  const abmeldeKnoepfe = [...app.querySelectorAll(".js-abmelden")];
+  abmeldeKnoepfe.forEach(abmelden => abmelden.addEventListener("click", async () => {
     if (abmelden.getAttribute("aria-disabled") === "true") return;
-    abmelden.setAttribute("aria-disabled", "true");
+    abmeldeKnoepfe.forEach(k => k.setAttribute("aria-disabled", "true"));
     eigeneAbmeldung = true;
     try {
       const { error } = await mitFrist(sb().auth.signOut());
@@ -1709,7 +1713,7 @@ async function seiteKonto({ session, fehler, linkFehler, kamMitCode }) {
     kontoErgebnis(app, "Sie sind abgemeldet.", "Auf diesem Gerät ist keine Anmeldung mehr gespeichert.",
       `<p class="textlinks">${knopfLink("index.html", "Zur Startseite")} ${knopfLink("anmelden.html", "Wieder anmelden", "btn-hell-rand")}</p>`);
     melde("Sie sind abgemeldet.", null, { stumm: true });
-  });
+  }));
 
   zugangLoeschenStarten(app);
 

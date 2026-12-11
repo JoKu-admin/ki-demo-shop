@@ -1088,3 +1088,5 @@ details.faq-ober > .faq-fragen { padding: 0 0 1rem .75rem; border-left: 3px soli
 .chat-gespraeche thead tr > :first-child, .chat-gespraeche thead tr > :last-child { background: var(--hell); }
 .chat-gespraeche td:first-child { min-width: 8.5rem; white-space: nowrap; }
 .chat-gespraeche td:last-child { min-width: 0; }
+
+.konto-abmelden-oben { margin-top: 1rem; }
